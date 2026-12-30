@@ -43,6 +43,14 @@
     .animate-fade-in {
       animation: fadeIn 0.2s ease-out forwards;
     }
+    .dragging-row {
+      opacity: 0.45;
+      background-color: #eef2ff !important;
+    }
+    .drag-over-row {
+      box-shadow: inset 0 2px 0 0 #4f46e5;
+      background-color: #eef2ff !important;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -148,10 +156,18 @@
         <div class="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70">
           <div>
             <h2 class="text-sm font-bold text-slate-800">月度 / 雙月作業時間軸 (每月 1 日 ～ 30 日)</h2>
-            <p class="text-xs text-slate-500">對照原 PDF 流程圖排程；點擊任一色條可檢視詳情、調整起訖日或指派負責人</p>
+            <p class="text-xs text-slate-500">支援拖曳左側把手或點 ▲▼ 自由調整上下順序；同工作不同單位負責時會於同列分色堆疊顯示</p>
           </div>
-          <div class="flex items-center gap-3 text-xs">
-            <span class="inline-flex items-center gap-1 text-slate-600"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>關鍵付款/轉帳日 (5、10、25、30)</span>
+          <div class="flex items-center gap-2.5 text-xs flex-wrap">
+            <button id="btn-merge-duplicates" type="button" class="edit-only inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-medium bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition-colors">
+              <i data-lucide="git-merge" class="w-3.5 h-3.5"></i>
+              <span id="merge-duplicates-label">合併同名工作</span>
+            </button>
+            <button id="btn-sort-by-date" type="button" class="edit-only inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-medium bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition-colors">
+              <i data-lucide="arrow-up-down" class="w-3.5 h-3.5"></i>
+              <span>依日期排序</span>
+            </button>
+            <span class="inline-flex items-center gap-1 text-slate-600"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>關鍵日 (5、10、25、30)</span>
             <span class="inline-flex items-center gap-1 text-amber-700"><span class="w-2.5 h-2.5 rounded-sm bg-amber-100 border border-amber-400"></span>待指派</span>
           </div>
         </div>
@@ -557,6 +573,8 @@
     let workloadChartInstance = null;
     let pendingConfirmAction = null;
     let modalAssignMode = 'unified'; // 'unified' | 'byCompany'
+    let duplicateAfterId = null;
+    let draggedTaskId = null;
 
     function hasCompanyAssignments(task) {
       return !!(task && task.companyAssignments && typeof task.companyAssignments === 'object' && Object.keys(task.companyAssignments).length > 0);
@@ -593,6 +611,148 @@
       return Object.entries(task.companyAssignments)
         .map(([co, arr]) => `${co}:${arr && arr.length ? arr.join('、') : '待指派'}`)
         .join(' / ');
+    }
+
+    function buildGanttBarSegments(task) {
+      if (hasCompanyAssignments(task)) {
+        const grouped = new Map();
+        Object.entries(task.companyAssignments).forEach(([co, arr]) => {
+          const members = Array.isArray(arr) ? arr : [];
+          const key = members.length ? members.join('、') : '__UNASSIGNED__';
+          if (!grouped.has(key)) {
+            grouped.set(key, { members, companies: [] });
+          }
+          grouped.get(key).companies.push(co);
+        });
+        return Array.from(grouped.values()).map(g => {
+          const isUnassigned = g.members.length === 0;
+          return {
+            isUnassigned,
+            color: isUnassigned ? '#f59e0b' : getMemberColor(g.members[0]).bar,
+            label: isUnassigned ? `待指派 (${g.companies.join('、')})` : `${g.members.join('、')} · ${g.companies.join('、')}`
+          };
+        });
+      }
+      const eff = getEffectiveAssignees(task);
+      const isUnassigned = eff.length === 0;
+      return [{
+        isUnassigned,
+        color: isUnassigned ? '#f59e0b' : getMemberColor(eff[0]).bar,
+        label: isUnassigned ? '待指派' : eff.join('、')
+      }];
+    }
+
+    function moveTaskRelative(taskId, direction, visibleIds) {
+      const visIdx = visibleIds.indexOf(taskId);
+      if (visIdx < 0) return;
+      const targetVisIdx = visIdx + direction;
+      if (targetVisIdx < 0 || targetVisIdx >= visibleIds.length) return;
+      const targetId = visibleIds[targetVisIdx];
+      const idxA = state.tasks.findIndex(t => t.id === taskId);
+      const idxB = state.tasks.findIndex(t => t.id === targetId);
+      if (idxA < 0 || idxB < 0) return;
+      const [moved] = state.tasks.splice(idxA, 1);
+      state.tasks.splice(idxB, 0, moved);
+      saveState();
+      render();
+    }
+
+    function reorderTaskBefore(sourceId, targetId) {
+      if (!sourceId || !targetId || sourceId === targetId) return;
+      const fromIdx = state.tasks.findIndex(t => t.id === sourceId);
+      const toIdx = state.tasks.findIndex(t => t.id === targetId);
+      if (fromIdx < 0 || toIdx < 0) return;
+      const [moved] = state.tasks.splice(fromIdx, 1);
+      const newToIdx = state.tasks.findIndex(t => t.id === targetId);
+      state.tasks.splice(newToIdx, 0, moved);
+      saveState();
+      render();
+      showToast(`已調整「${moved.title}」順序`);
+    }
+
+    function normalizeTaskBaseTitle(title) {
+      return String(title || '').replace(/\s*[（(]複製[)）]\s*$/g, '').trim();
+    }
+
+    function getDuplicateGroups() {
+      const groups = new Map();
+      state.tasks.forEach(t => {
+        const key = normalizeTaskBaseTitle(t.title);
+        if (!key) return;
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(t);
+      });
+      return Array.from(groups.entries()).filter(([, list]) => list.length > 1);
+    }
+
+    function mergeDuplicateTasks() {
+      const dupGroups = getDuplicateGroups();
+      if (dupGroups.length === 0) {
+        showToast('目前沒有可合併的同名工作項目');
+        return;
+      }
+      const namesPreview = dupGroups.map(([name, list]) => `「${name}」(${list.length}筆)`).join('、');
+      openConfirm(
+        '合併同名工作項目',
+        `偵測到 ${dupGroups.length} 組同名工作：${namesPreview}。系統會將各單位與負責人員整併為單一項目（採「依單位分派不同人員」模式），確定合併嗎？`,
+        () => {
+          const removeIds = new Set();
+          dupGroups.forEach(([baseName, list]) => {
+            // Prefer the non-(複製) task as primary if present
+            const primary = list.find(t => t.title.trim() === baseName) || list[0];
+            primary.title = baseName;
+            const mergedMap = {};
+            const fallbackAssignees = new Set();
+
+            list.forEach(item => {
+              if (item.id !== primary.id) removeIds.add(item.id);
+              if (hasCompanyAssignments(item)) {
+                Object.entries(item.companyAssignments).forEach(([co, arr]) => {
+                  if (!mergedMap[co]) mergedMap[co] = new Set();
+                  (arr || []).forEach(m => mergedMap[co].add(m));
+                });
+              } else {
+                const cos = getEffectiveCompanies(item);
+                const ass = getEffectiveAssignees(item);
+                if (cos.length > 0) {
+                  cos.forEach(co => {
+                    if (!mergedMap[co]) mergedMap[co] = new Set();
+                    ass.forEach(m => mergedMap[co].add(m));
+                  });
+                } else {
+                  ass.forEach(m => fallbackAssignees.add(m));
+                }
+              }
+              if (!primary.description && item.description) primary.description = item.description;
+              if (!primary.milestone && item.milestone) primary.milestone = item.milestone;
+              if ((primary.durationHours === null || primary.durationHours === '') && item.durationHours) {
+                primary.durationHours = item.durationHours;
+              }
+            });
+
+            const coKeys = Object.keys(mergedMap);
+            if (coKeys.length > 0) {
+              primary.companyAssignments = {};
+              const allAssignees = new Set(fallbackAssignees);
+              coKeys.forEach(co => {
+                const arr = Array.from(mergedMap[co]);
+                primary.companyAssignments[co] = arr;
+                arr.forEach(m => allAssignees.add(m));
+              });
+              primary.companies = coKeys;
+              primary.assignees = Array.from(allAssignees);
+            } else {
+              primary.companyAssignments = null;
+              primary.assignees = Array.from(fallbackAssignees);
+            }
+          });
+
+          state.tasks = state.tasks.filter(t => !removeIds.has(t.id));
+          saveState();
+          render();
+          showToast(`已成功合併 ${dupGroups.length} 組同名工作，共整併移除 ${removeIds.size} 筆重複列`);
+        }
+      );
     }
 
     const state = {
@@ -894,11 +1054,18 @@
     }
 
     function renderTimeline(filtered) {
-      const monthly = filtered
-        .filter(t => t.startDay !== null && t.endDay !== null && Number(t.startDay) >= 1)
-        .sort((a, b) => (a.startDay - b.startDay) || (a.endDay - b.endDay));
+      // Preserve user's custom array order in state.tasks
+      const monthly = filtered.filter(t => t.startDay !== null && t.endDay !== null && Number(t.startDay) >= 1);
+      const monthlyIds = monthly.map(t => t.id);
 
       const nonMonthly = filtered.filter(t => t.startDay === null || t.endDay === null || Number(t.startDay) < 1);
+
+      // Update merge button badge if duplicates exist
+      const dupGroups = getDuplicateGroups();
+      const mergeLabel = document.getElementById('merge-duplicates-label');
+      if (mergeLabel) {
+        mergeLabel.textContent = dupGroups.length > 0 ? `合併同名工作 (${dupGroups.length}組)` : '合併同名工作';
+      }
 
       const keyDays = new Set([5, 10, 25, 30]);
       const dayHeaders = Array.from({ length: 30 }, (_, i) => {
@@ -911,45 +1078,66 @@
       if (monthly.length === 0) {
         ganttEl.innerHTML = `<div class="p-8 text-center text-sm text-slate-500">目前篩選條件下沒有月度/雙月時間軸項目。</div>`;
       } else {
-        const rowsHtml = monthly.map(t => {
+        const rowsHtml = monthly.map((t, rowIdx) => {
           const s = Math.max(1, Math.min(30, Number(t.startDay)));
           const e = Math.max(s, Math.min(30, Number(t.endDay)));
           const leftPct = ((s - 1) / 30) * 100;
           const widthPct = ((e - s + 1) / 30) * 100;
-          const effAssignees = getEffectiveAssignees(t);
           const effCompanies = getEffectiveCompanies(t);
-          const isUnassigned = effAssignees.length === 0;
-          const barColor = isUnassigned ? '#f59e0b' : getMemberColor(effAssignees[0]).bar;
-          const barBg = isUnassigned ? 'bg-amber-100 border-amber-400 text-amber-950' : 'text-white shadow-sm';
-          const barStyle = isUnassigned
-            ? `left:${leftPct}%; width:${widthPct}%;`
-            : `left:${leftPct}%; width:${widthPct}%; background-color:${barColor};`;
-          const barLabel = formatCompanyAssignmentsInline(t);
+          const segments = buildGanttBarSegments(t);
+          const barLabelAll = formatCompanyAssignmentsInline(t);
 
           const freqTag = t.frequency === '雙月'
             ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-violet-100 text-violet-800 font-semibold">雙月</span>`
             : '';
 
+          const barsHtml = segments.map(seg => {
+            const barBg = seg.isUnassigned ? 'bg-amber-100 border-amber-400 text-amber-950' : 'text-white shadow-sm';
+            const barStyle = seg.isUnassigned
+              ? `margin-left:${leftPct}%; width:${widthPct}%;`
+              : `margin-left:${leftPct}%; width:${widthPct}%; background-color:${seg.color};`;
+            return `
+              <button type="button" data-open-task="${escapeHtml(t.id)}"
+                style="${barStyle}"
+                title="${escapeHtml(t.title)} (${s}日~${e}日)｜${escapeHtml(barLabelAll)}｜${escapeHtml(t.milestone || '')}"
+                class="h-7 rounded-lg px-2 flex items-center justify-between gap-1 text-[11px] font-medium border transition-transform hover:scale-[1.01] hover:z-10 overflow-hidden ${barBg}">
+                <span class="truncate font-semibold">${escapeHtml(seg.label)}</span>
+                <span class="truncate opacity-90 text-[10px] hidden sm:inline shrink-0">${escapeHtml(t.milestone || `${s}-${e}日`)}</span>
+              </button>
+            `;
+          }).join('');
+
+          const reorderControls = !state.readOnly ? `
+            <div class="flex flex-col items-center justify-center pr-1.5 mr-1 border-r border-slate-100 text-slate-400 shrink-0">
+              <button type="button" data-move-up="${escapeHtml(t.id)}" ${rowIdx === 0 ? 'disabled' : ''} title="上移" class="hover:text-indigo-600 disabled:opacity-25 leading-none p-0.5">
+                <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
+              </button>
+              <span class="cursor-grab active:cursor-grabbing hover:text-indigo-600" title="拖曳調整順序">
+                <i data-lucide="grip-vertical" class="w-3.5 h-3.5"></i>
+              </span>
+              <button type="button" data-move-down="${escapeHtml(t.id)}" ${rowIdx === monthly.length - 1 ? 'disabled' : ''} title="下移" class="hover:text-indigo-600 disabled:opacity-25 leading-none p-0.5">
+                <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          ` : '';
+
           return `
-            <div class="flex border-b border-slate-100 hover:bg-slate-50/90 transition-colors group">
-              <div class="w-60 shrink-0 px-3 py-2.5 border-r border-slate-200 flex flex-col justify-center cursor-pointer" data-open-task="${escapeHtml(t.id)}">
-                <div class="flex items-center gap-1.5">
-                  <span class="text-xs font-bold text-slate-800 group-hover:text-indigo-700 truncate">${escapeHtml(t.title)}</span>
-                  ${freqTag}
-                </div>
-                <div class="flex items-center gap-1 mt-1 flex-wrap">
-                  ${renderCompanyBadges(effCompanies)}
-                  ${t.durationHours ? `<span class="text-[10px] text-slate-500">⏱ ${t.durationHours}h</span>` : ''}
+            <div data-drag-row="${escapeHtml(t.id)}" draggable="${!state.readOnly}" class="flex border-b border-slate-100 hover:bg-slate-50/90 transition-colors group">
+              <div class="w-64 shrink-0 px-2.5 py-2 border-r border-slate-200 flex items-center">
+                ${reorderControls}
+                <div class="min-w-0 flex-1 cursor-pointer" data-open-task="${escapeHtml(t.id)}">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-xs font-bold text-slate-800 group-hover:text-indigo-700 truncate">${escapeHtml(t.title)}</span>
+                    ${freqTag}
+                  </div>
+                  <div class="flex items-center gap-1 mt-1 flex-wrap">
+                    ${renderCompanyBadges(effCompanies)}
+                    ${t.durationHours ? `<span class="text-[10px] text-slate-500">⏱ ${t.durationHours}h</span>` : ''}
+                  </div>
                 </div>
               </div>
-              <div class="flex-1 relative gantt-grid min-h-[48px] flex items-center">
-                <button type="button" data-open-task="${escapeHtml(t.id)}"
-                  style="${barStyle}"
-                  title="${escapeHtml(t.title)} (${s}日~${e}日)｜${escapeHtml(barLabel)}｜${escapeHtml(t.milestone || '')}"
-                  class="absolute h-8 rounded-lg px-2 flex items-center justify-between gap-1 text-[11px] font-medium border transition-transform hover:scale-[1.01] hover:z-10 overflow-hidden ${barBg}">
-                  <span class="truncate font-semibold">${escapeHtml(barLabel)}</span>
-                  <span class="truncate opacity-90 text-[10px] hidden sm:inline shrink-0">${escapeHtml(t.milestone || `${s}-${e}日`)}</span>
-                </button>
+              <div class="flex-1 relative gantt-grid py-1.5 flex flex-col justify-center gap-1 min-h-[48px]">
+                ${barsHtml}
               </div>
             </div>
           `;
@@ -957,11 +1145,27 @@
 
         ganttEl.innerHTML = `
           <div class="flex border-b border-slate-200 bg-slate-100/80 sticky top-0 z-10">
-            <div class="w-60 shrink-0 px-3 py-2 text-xs font-bold text-slate-700 border-r border-slate-200 flex items-center">工作項目 / 公司</div>
+            <div class="w-64 shrink-0 px-3 py-2 text-xs font-bold text-slate-700 border-r border-slate-200 flex items-center">順序 / 工作項目</div>
             <div class="flex-1 grid" style="grid-template-columns: repeat(30, minmax(0, 1fr));">${dayHeaders}</div>
           </div>
           <div>${rowsHtml}</div>
         `;
+
+        if (!state.readOnly) {
+          ganttEl.querySelectorAll('[data-move-up]').forEach(btn => {
+            btn.addEventListener('click', e => {
+              e.stopPropagation();
+              moveTaskRelative(btn.getAttribute('data-move-up'), -1, monthlyIds);
+            });
+          });
+          ganttEl.querySelectorAll('[data-move-down]').forEach(btn => {
+            btn.addEventListener('click', e => {
+              e.stopPropagation();
+              moveTaskRelative(btn.getAttribute('data-move-down'), 1, monthlyIds);
+            });
+          });
+          bindDragReorder(ganttEl);
+        }
       }
 
       // Render non-monthly cards
@@ -997,24 +1201,80 @@
       });
     }
 
+    function bindDragReorder(container) {
+      container.querySelectorAll('[data-drag-row]').forEach(row => {
+        row.addEventListener('dragstart', e => {
+          draggedTaskId = row.getAttribute('data-drag-row');
+          row.classList.add('dragging-row');
+          if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', draggedTaskId);
+          }
+        });
+        row.addEventListener('dragend', () => {
+          row.classList.remove('dragging-row');
+          container.querySelectorAll('.drag-over-row').forEach(el => el.classList.remove('drag-over-row'));
+          draggedTaskId = null;
+        });
+        row.addEventListener('dragover', e => {
+          e.preventDefault();
+          if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+          const targetId = row.getAttribute('data-drag-row');
+          if (draggedTaskId && targetId && draggedTaskId !== targetId) {
+            row.classList.add('drag-over-row');
+          }
+        });
+        row.addEventListener('dragleave', () => {
+          row.classList.remove('drag-over-row');
+        });
+        row.addEventListener('drop', e => {
+          e.preventDefault();
+          row.classList.remove('drag-over-row');
+          const targetId = row.getAttribute('data-drag-row');
+          const sourceId = draggedTaskId || (e.dataTransfer ? e.dataTransfer.getData('text/plain') : '');
+          if (sourceId && targetId && sourceId !== targetId) {
+            reorderTaskBefore(sourceId, targetId);
+          }
+        });
+      });
+    }
+
     function renderTable(filtered) {
       const tbody = document.getElementById('task-table-body');
       if (filtered.length === 0) {
         tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-sm text-slate-500">找不到符合條件的工作項目。</td></tr>`;
         return;
       }
+      const visibleIds = filtered.map(t => t.id);
 
-      tbody.innerHTML = filtered.map(t => {
+      tbody.innerHTML = filtered.map((t, rowIdx) => {
         const effAssignees = getEffectiveAssignees(t);
         const effCompanies = getEffectiveCompanies(t);
         const isUnassigned = effAssignees.length === 0;
         const isByCo = hasCompanyAssignments(t);
         return `
-          <tr class="hover:bg-slate-50/90 transition-colors ${isUnassigned ? 'bg-amber-50/25' : ''}">
-            <td class="py-3 px-4 align-top">
-              <div class="font-bold text-slate-900">${escapeHtml(t.title)}</div>
-              <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(t.category || '一般作業')}</div>
-              <div class="flex flex-wrap gap-1 mt-1">${renderCompanyBadges(effCompanies)}</div>
+          <tr data-drag-row="${escapeHtml(t.id)}" draggable="${!state.readOnly}" class="hover:bg-slate-50/90 transition-colors ${isUnassigned ? 'bg-amber-50/25' : ''}">
+            <td class="py-3 px-3 align-top">
+              <div class="flex items-start gap-2">
+                ${!state.readOnly ? `
+                  <div class="flex flex-col items-center text-slate-400 pt-0.5 shrink-0">
+                    <button type="button" data-tbl-up="${escapeHtml(t.id)}" ${rowIdx === 0 ? 'disabled' : ''} title="上移" class="hover:text-indigo-600 disabled:opacity-25 leading-none">
+                      <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <span class="cursor-grab active:cursor-grabbing hover:text-indigo-600" title="拖曳調整順序">
+                      <i data-lucide="grip-vertical" class="w-3.5 h-3.5"></i>
+                    </span>
+                    <button type="button" data-tbl-down="${escapeHtml(t.id)}" ${rowIdx === filtered.length - 1 ? 'disabled' : ''} title="下移" class="hover:text-indigo-600 disabled:opacity-25 leading-none">
+                      <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+                    </button>
+                  </div>
+                ` : ''}
+                <div class="min-w-0">
+                  <div class="font-bold text-slate-900">${escapeHtml(t.title)}</div>
+                  <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(t.category || '一般作業')}</div>
+                  <div class="flex flex-wrap gap-1 mt-1">${renderCompanyBadges(effCompanies)}</div>
+                </div>
+              </div>
             </td>
             <td class="py-3 px-3 align-top">
               <span class="inline-block text-xs font-semibold px-2 py-0.5 rounded-full border ${FREQ_BADGE[t.frequency] || ''}">${escapeHtml(t.frequency)}</span>
@@ -1064,6 +1324,15 @@
       tbody.querySelectorAll('[data-delete-id]').forEach(btn => {
         btn.addEventListener('click', () => askDeleteTask(btn.getAttribute('data-delete-id')));
       });
+      if (!state.readOnly) {
+        tbody.querySelectorAll('[data-tbl-up]').forEach(btn => {
+          btn.addEventListener('click', () => moveTaskRelative(btn.getAttribute('data-tbl-up'), -1, visibleIds));
+        });
+        tbody.querySelectorAll('[data-tbl-down]').forEach(btn => {
+          btn.addEventListener('click', () => moveTaskRelative(btn.getAttribute('data-tbl-down'), 1, visibleIds));
+        });
+        bindDragReorder(tbody);
+      }
       tbody.querySelectorAll('[data-quick-assign]').forEach(sel => {
         sel.addEventListener('change', () => {
           const val = sel.value;
@@ -1233,6 +1502,7 @@
     }
 
     function openTaskModal(taskId) {
+      duplicateAfterId = null;
       const isNew = !taskId;
       const task = isNew
         ? { id: '', category: '', title: '', companies: [], assignees: [], frequency: '每月', startDay: 1, endDay: 10, scheduleText: '', milestone: '', durationHours: '', description: '' }
@@ -1668,13 +1938,15 @@
       });
 
       document.getElementById('btn-duplicate-in-modal').addEventListener('click', () => {
+        const origId = document.getElementById('input-task-id').value;
         const curTitle = document.getElementById('input-title').value.trim();
+        duplicateAfterId = origId || null;
         document.getElementById('input-task-id').value = '';
         document.getElementById('input-title').value = curTitle.endsWith('(複製)') ? curTitle : `${curTitle} (複製)`;
         document.getElementById('modal-task-title').textContent = '複製並新增工作項目';
         document.getElementById('btn-delete-in-modal').classList.add('hidden');
         document.getElementById('btn-duplicate-in-modal').classList.add('hidden');
-        showToast('已複製工作內容，修改單位或負責人後按「儲存變更」即可建立');
+        showToast('已複製工作內容，儲存後將緊接在原項目下方');
       });
 
       document.getElementById('btn-assign-mode-unified').addEventListener('click', () => setModalAssignMode('unified'));
@@ -1744,8 +2016,17 @@
           const idx = state.tasks.findIndex(t => t.id === id);
           if (idx >= 0) state.tasks[idx] = payload;
           showToast(`已更新「${payload.title}」`);
+        } else if (duplicateAfterId) {
+          const origIdx = state.tasks.findIndex(t => t.id === duplicateAfterId);
+          if (origIdx >= 0) {
+            state.tasks.splice(origIdx + 1, 0, payload);
+          } else {
+            state.tasks.push(payload);
+          }
+          duplicateAfterId = null;
+          showToast(`已複製並新增「${payload.title}」於原項目下方`);
         } else {
-          state.tasks.unshift(payload);
+          state.tasks.push(payload);
           showToast(`已新增「${payload.title}」`);
         }
 
@@ -1839,6 +2120,22 @@
         pendingConfirmAction = null;
         closeModal('modal-confirm');
         if (typeof fn === 'function') fn();
+      });
+
+      // Merge duplicates & Sort by date buttons
+      document.getElementById('btn-merge-duplicates').addEventListener('click', mergeDuplicateTasks);
+      document.getElementById('btn-sort-by-date').addEventListener('click', () => {
+        state.tasks.sort((a, b) => {
+          const aHas = a.startDay !== null && a.startDay !== undefined && Number(a.startDay) >= 1;
+          const bHas = b.startDay !== null && b.startDay !== undefined && Number(b.startDay) >= 1;
+          if (aHas && bHas) return (Number(a.startDay) - Number(b.startDay)) || (Number(a.endDay || a.startDay) - Number(b.endDay || b.startDay));
+          if (aHas) return -1;
+          if (bHas) return 1;
+          return 0;
+        });
+        saveState();
+        render();
+        showToast('已依開始與結束日期重新排序');
       });
 
       // Initial render
