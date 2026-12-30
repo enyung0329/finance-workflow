@@ -291,14 +291,30 @@
           </div>
         </div>
 
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1.5">負責人員 (可複選，不選則為「待指派」)</label>
-          <div id="input-assignees-group" class="flex flex-wrap gap-2"></div>
-        </div>
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="text-xs font-bold text-slate-800">單位與負責人員分派方式</label>
+            <div class="inline-flex rounded-lg bg-slate-200/80 p-0.5 text-xs">
+              <button id="btn-assign-mode-unified" type="button" class="px-2.5 py-1 rounded-md font-semibold transition-all bg-white text-indigo-700 shadow-xs">統一負責</button>
+              <button id="btn-assign-mode-by-company" type="button" class="px-2.5 py-1 rounded-md font-medium transition-all text-slate-600 hover:text-slate-900">依單位分派不同人員</button>
+            </div>
+          </div>
 
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1.5">適用公司別 (可複選)</label>
-          <div id="input-companies-group" class="flex flex-wrap gap-2"></div>
+          <div id="panel-assign-unified" class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1.5">負責人員 (可複選，不選則為「待指派」)</label>
+              <div id="input-assignees-group" class="flex flex-wrap gap-2"></div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1.5">適用公司別 (可複選)</label>
+              <div id="input-companies-group" class="flex flex-wrap gap-2"></div>
+            </div>
+          </div>
+
+          <div id="panel-assign-by-company" class="hidden space-y-2">
+            <p class="text-[11px] text-slate-500">勾選此工作適用的單位，並為每個單位分別指定負責人員：</p>
+            <div id="input-company-matrix" class="space-y-2"></div>
+          </div>
         </div>
 
         <div>
@@ -306,10 +322,16 @@
           <textarea id="input-description" rows="3" placeholder="填寫詳細步驟、收件對象、窗口或注意事項..." class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none"></textarea>
         </div>
 
-        <div class="pt-3 border-t border-slate-200 flex items-center justify-between gap-3">
-          <button id="btn-delete-in-modal" type="button" class="hidden px-3 py-2 rounded-lg text-xs font-medium text-rose-600 hover:bg-rose-50 border border-rose-200 transition-colors">
-            刪除此工作
-          </button>
+        <div class="pt-3 border-t border-slate-200 flex items-center justify-between gap-3 flex-wrap">
+          <div class="flex items-center gap-2">
+            <button id="btn-delete-in-modal" type="button" class="hidden px-3 py-2 rounded-lg text-xs font-medium text-rose-600 hover:bg-rose-50 border border-rose-200 transition-colors">
+              刪除此工作
+            </button>
+            <button id="btn-duplicate-in-modal" type="button" class="hidden inline-flex items-center gap-1 px-3 py-2 rounded-lg text-xs font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition-colors">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              <span>複製此工作</span>
+            </button>
+          </div>
           <div class="flex items-center gap-2 ml-auto">
             <button id="btn-cancel-task-modal" type="button" class="px-4 py-2 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 border border-slate-200">取消</button>
             <button id="btn-save-task" type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm">儲存變更</button>
@@ -504,29 +526,29 @@
         { id: 't16', category: '佣金核對', title: '佣金檔核對與開立支票', companies: [], assignees: [], frequency: '每月', startDay: 11, endDay: 20, scheduleText: '每月 11日 ~ 20日', milestone: '開立支票 TO 保險公司', durationHours: null, description: '上月25號支付款項後，核對佣金是否正確，開立支票TO保險公司。' },
         { id: 't17', category: '請款審核', title: '保險公司與廠商請款', companies: ['忠倫'], assignees: [], frequency: '每月', startDay: 17, endDay: 25, scheduleText: '每月 17日 ~ 25日', milestone: '17號銷帳後 / 25號轉帳', durationHours: null, description: '17號銷帳完成進到下個作業：忠倫各保險公司、廠商請款審核，每月25日轉帳。' },
         { id: 't18', category: '費用請款', title: '其他費用請款', companies: [], assignees: [], frequency: '每月', startDay: 17, endDay: 25, scheduleText: '每月 17日 ~ 25日', milestone: '25號 轉帳', durationHours: null, description: '各項費用請款-如：鑽石大樓、震旦、全茂匯款，萬通寄帳費用(半年一次)、總經理、恩豪、員工發票，25號轉帳。' },
-        { id: 't19', category: '發佣作業', title: '工會件發佣', companies: ['忠倫', '遠揚'], assignees: ['蕭筠'], frequency: '每月', startDay: 17, endDay: 25, scheduleText: '每月 17日 ~ 25日', milestone: '25號 轉帳', durationHours: null, description: '忠倫：工會件發佣(負責人待補)；遠揚：蕭筠，25號轉帳。' },
+        { id: 't19', category: '發佣作業', title: '工會件發佣', companies: ['忠倫', '遠揚'], assignees: ['蕭筠'], companyAssignments: { '忠倫': [], '遠揚': ['蕭筠'] }, frequency: '每月', startDay: 17, endDay: 25, scheduleText: '每月 17日 ~ 25日', milestone: '25號 轉帳', durationHours: null, description: '忠倫：工會件發佣(負責人待補)；遠揚：蕭筠，25號轉帳。' },
         { id: 't20', category: '發佣作業', title: '人工發佣', companies: [], assignees: [], frequency: '每月', startDay: 17, endDay: 26, scheduleText: '每月 17日 ~ 26日', milestone: '25號轉帳 / T+1領出', durationHours: null, description: '人工發佣於25號轉帳；T+1日前許雅玲、江盈欣帳戶佣金領出TO恩豪；趙佩玉TO瑞萍。' },
         { id: 't21', category: '費用請款', title: '全方位請款', companies: ['全方位'], assignees: [], frequency: '每月', startDay: 17, endDay: 25, scheduleText: '每月 17日 ~ 25日', milestone: '25號 轉帳', durationHours: null, description: '全方位：分潤、廠商費用、上月薪資TO管理帳戶，25號轉帳。' },
         { id: 't22', category: '付款通知', title: '匯款後通知保險公司', companies: [], assignees: [], frequency: '每月', startDay: 25, endDay: 30, scheduleText: '每月 25日 ~ 30日', milestone: '20號銷帳完成後執行', durationHours: null, description: '20號銷帳完成進到下個作業：保費請款付款明細 E-mail給各保險公司窗口(旺旺、第一(有產險才寄)、國泰世紀、新安、和泰(有更動再寄))。' },
-        { id: 't23', category: '發佣作業', title: '產險發佣', companies: ['忠倫', '遠揚', '保代'], assignees: ['毓珊', '蕭筠'], frequency: '每月', startDay: 25, endDay: 30, scheduleText: '每月 25日 ~ 30日', milestone: '30號 轉帳', durationHours: null, description: '忠倫：毓珊；遠揚：蕭筠；保代：蕭筠，30號轉帳。' },
-        { id: 't24', category: '發佣作業', title: '公司件發佣', companies: ['忠倫', '遠揚'], assignees: ['毓珊', '蕭筠'], frequency: '每月', startDay: 25, endDay: 30, scheduleText: '每月 25日 ~ 30日', milestone: '30號 轉帳', durationHours: null, description: '忠倫：毓珊；遠揚：蕭筠，30號轉帳。' },
+        { id: 't23', category: '發佣作業', title: '產險發佣', companies: ['忠倫', '遠揚', '保代'], assignees: ['毓珊', '蕭筠'], companyAssignments: { '忠倫': ['毓珊'], '遠揚': ['蕭筠'], '保代': ['蕭筠'] }, frequency: '每月', startDay: 25, endDay: 30, scheduleText: '每月 25日 ~ 30日', milestone: '30號 轉帳', durationHours: null, description: '忠倫：毓珊；遠揚：蕭筠；保代：蕭筠，30號轉帳。' },
+        { id: 't24', category: '發佣作業', title: '公司件發佣', companies: ['忠倫', '遠揚'], assignees: ['毓珊', '蕭筠'], companyAssignments: { '忠倫': ['毓珊'], '遠揚': ['蕭筠'] }, frequency: '每月', startDay: 25, endDay: 30, scheduleText: '每月 25日 ~ 30日', milestone: '30號 轉帳', durationHours: null, description: '忠倫：毓珊；遠揚：蕭筠，30號轉帳。' },
         { id: 't25', category: '發佣作業', title: '壽險發佣', companies: [], assignees: ['金倫'], frequency: '每月', startDay: 25, endDay: 30, scheduleText: '每月 25日 ~ 30日', milestone: '30號 轉帳', durationHours: null, description: '壽險件發佣：金倫，30號轉帳。' },
-        { id: 't26', category: '零用金管理', title: '零用金請款', companies: ['忠倫', '遠揚', '保代'], assignees: ['金倫', '蕭筠'], frequency: '每月', startDay: 25, endDay: 30, scheduleText: '每月 25日 ~ 30日', milestone: '30號 銀行臨櫃', durationHours: null, description: '忠倫：金倫；遠揚：蕭筠；保代：蕭筠，30號銀行臨櫃辦理。' },
+        { id: 't26', category: '零用金管理', title: '零用金請款', companies: ['忠倫', '遠揚', '保代'], assignees: ['金倫', '蕭筠'], companyAssignments: { '忠倫': ['金倫'], '遠揚': ['蕭筠'], '保代': ['蕭筠'] }, frequency: '每月', startDay: 25, endDay: 30, scheduleText: '每月 25日 ~ 30日', milestone: '30號 銀行臨櫃', durationHours: null, description: '忠倫：金倫；遠揚：蕭筠；保代：蕭筠，30號銀行臨櫃辦理。' },
         { id: 't27', category: '行政總務', title: '不定時管理與採購', companies: [], assignees: [], frequency: '不定時', startDay: null, endDay: null, scheduleText: '依實際需求觸發', milestone: '總務管理與採購', durationHours: null, description: '管理：文具領用記錄表、財產目錄(新進員工)、打掃區域分配、保全卡控管；採購：影印紙、清潔用品各項物品、刻印章。' },
         { id: 't28', category: '費用請款', title: '不定時請款', companies: [], assignees: [], frequency: '不定時', startDay: null, endDay: null, scheduleText: '盡量集中每月 5日、25日', milestone: '5號、25號集中請款', durationHours: null, description: '臨時零用金不足、理賠慰問金(融通理賠)等，盡量集中在每月5號、25號辦理。' },
-        { id: 't29', category: '每日帳務', title: '每日銷帳', companies: ['忠倫', '遠揚', '保代'], assignees: ['毓珊', '金倫', '蕭筠'], frequency: '每日', startDay: null, endDay: null, scheduleText: '每日例行作業', milestone: '每日必辦', durationHours: null, description: '忠倫：毓珊；遠揚+劃撥+管理帳戶：金倫；保代：蕭筠。' },
-        { id: 't30', category: '每日帳務', title: '每日入帳 (文中)', companies: ['忠倫', '遠揚', '保代'], assignees: ['毓珊', '金倫', '蕭筠'], frequency: '每日', startDay: null, endDay: null, scheduleText: '每日銷帳後作業', milestone: '文中系統入帳', durationHours: null, description: '銷帳後，文中入帳。忠倫：毓珊；遠揚+劃撥+管理帳戶：金倫；保代：蕭筠。' },
-        { id: 't31', category: '零用金管理', title: '每日零用金管理', companies: ['忠倫', '遠揚', '保代'], assignees: ['金倫', '蕭筠'], frequency: '每日', startDay: null, endDay: null, scheduleText: '每日例行作業', milestone: '支付統計表 + 文中key帳', durationHours: null, description: '零用金管理，每次支付統計表、文中key帳。忠倫：金倫；遠揚、保代：蕭筠。' },
+        { id: 't29', category: '每日帳務', title: '每日銷帳', companies: ['忠倫', '遠揚', '保代'], assignees: ['毓珊', '金倫', '蕭筠'], companyAssignments: { '忠倫': ['毓珊'], '遠揚': ['金倫'], '保代': ['蕭筠'] }, frequency: '每日', startDay: null, endDay: null, scheduleText: '每日例行作業', milestone: '每日必辦', durationHours: null, description: '忠倫：毓珊；遠揚+劃撥+管理帳戶：金倫；保代：蕭筠。' },
+        { id: 't30', category: '每日帳務', title: '每日入帳 (文中)', companies: ['忠倫', '遠揚', '保代'], assignees: ['毓珊', '金倫', '蕭筠'], companyAssignments: { '忠倫': ['毓珊'], '遠揚': ['金倫'], '保代': ['蕭筠'] }, frequency: '每日', startDay: null, endDay: null, scheduleText: '每日銷帳後作業', milestone: '文中系統入帳', durationHours: null, description: '銷帳後，文中入帳。忠倫：毓珊；遠揚+劃撥+管理帳戶：金倫；保代：蕭筠。' },
+        { id: 't31', category: '零用金管理', title: '每日零用金管理', companies: ['忠倫', '遠揚', '保代'], assignees: ['金倫', '蕭筠'], companyAssignments: { '忠倫': ['金倫'], '遠揚': ['蕭筠'], '保代': ['蕭筠'] }, frequency: '每日', startDay: null, endDay: null, scheduleText: '每日例行作業', milestone: '支付統計表 + 文中key帳', durationHours: null, description: '零用金管理，每次支付統計表、文中key帳。忠倫：金倫；遠揚、保代：蕭筠。' },
         { id: 't32', category: '現金與支票', title: '代收保費存入銀行', companies: [], assignees: [], frequency: '每週', startDay: null, endDay: null, scheduleText: '每日代收，每週五存入銀行', milestone: '每週五存入', durationHours: null, description: '每週五存入銀行。現金：管理帳戶(中信)；支票：台企。' },
-        { id: 't33', category: '每日帳務', title: '每日產險日報', companies: ['忠倫', '遠揚'], assignees: ['金倫', '蕭筠'], frequency: '每日', startDay: null, endDay: null, scheduleText: '每日例行作業', milestone: '列印、銷帳、付款日設定', durationHours: null, description: '產險日報表列印，銷帳與付款日設定。忠倫：金倫；遠揚：蕭筠。' },
+        { id: 't33', category: '每日帳務', title: '每日產險日報', companies: ['忠倫', '遠揚'], assignees: ['金倫', '蕭筠'], companyAssignments: { '忠倫': ['金倫'], '遠揚': ['蕭筠'] }, frequency: '每日', startDay: null, endDay: null, scheduleText: '每日例行作業', milestone: '列印、銷帳、付款日設定', durationHours: null, description: '產險日報表列印，銷帳與付款日設定。忠倫：金倫；遠揚：蕭筠。' },
         { id: 't34', category: '檔案管理', title: '每日文件與憑證歸檔', companies: [], assignees: [], frequency: '每日', startDay: null, endDay: null, scheduleText: '每日作業 (奇數月7日前掃描)', milestone: '雙資料夾分類歸檔', durationHours: null, description: '憑證分2個資料夾擺放：1. 外帳不請款(自動扣款水電網路費、交際費發票，每奇數月7日前掃描一次TO萬通)；2. 已請款資料夾(請款後會掃描，不用再掃描)。另含簽呈、會議記錄歸檔。' },
         { id: 't35', category: '費用報銷', title: '每日差旅報告製作', companies: ['忠倫', '遠揚'], assignees: [], frequency: '每日', startDay: null, endDay: null, scheduleText: '每日 / 依差旅發生', milestone: '差旅費用報告', durationHours: null, description: '忠倫、遠揚差旅費用差旅報告製作。' },
         { id: 't36', category: '職福請款', title: '每月下午茶請款', companies: [], assignees: [], frequency: '每月', startDay: 1, endDay: 30, scheduleText: '每月辦理', milestone: '合庫林恩新帳戶提領還款', durationHours: null, description: '每月下午茶請款(須從合庫林恩新帳戶提領還款至零用金) → 建議職福帳戶用Excel表+保險箱管理。' },
         { id: 't37', category: '行政盤點', title: '每半年盤點與登記表', companies: [], assignees: [], frequency: '每半年', startDay: null, endDay: null, scheduleText: '每年 6月、12月盤點', milestone: '6月 / 12月盤點', durationHours: null, description: '會議室使用登記表、文具領用記錄表、財產目錄(6月、12月盤點)。' },
         { id: 't38', category: '年度行政', title: '年底年曆與中秋月餅統計', companies: [], assignees: [], frequency: '每年', startDay: null, endDay: null, scheduleText: '9月 (月餅) / 12月 (年曆)', milestone: '節慶禮品統計', durationHours: null, description: '中秋月餅統計(9月)、年底年曆統計(12月)。' },
-        { id: 't39', category: '年度稅務', title: '年度印領清冊與扣繳憑單申報', companies: ['忠倫', '遠揚', '保代'], assignees: ['蕭筠'], frequency: '每年', startDay: null, endDay: null, scheduleText: '每年 1月中 ~ 1月底', milestone: '1月底前申報扣繳憑單', durationHours: null, description: '印領清冊(每年1月中給會計師，1月底前需申報扣繳憑單)。忠倫、遠揚(負責人待確認)；保代：蕭筠。' },
-        { id: 't40', category: '年度稅務', title: '年度營所稅申報', companies: ['全方位', '忠倫', '遠揚', '保代'], assignees: ['萬通', '蕭筠'], frequency: '每年', startDay: null, endDay: null, scheduleText: '每年 5/1 ~ 5/31', milestone: '5月底前完成申報', durationHours: null, description: '營所稅申報 5/1~5/31。全方位(負責人待確認)；忠倫、遠揚、保代：萬通製作，蕭筠查核。' },
-        { id: 't41', category: '年度法遵', title: '公司負責人及主要股東資訊申報', companies: ['全方位', '忠倫', '遠揚', '保代'], assignees: ['蕭筠'], frequency: '每年', startDay: null, endDay: null, scheduleText: '每年 3/1 ~ 3/31', milestone: '3月底前平台申報', durationHours: null, description: '公司負責人及主要股東資訊查詢平臺申報 (3/1-3/31完成)。全方位(負責人待確認)；忠倫、遠揚、保代：蕭筠。' }
+        { id: 't39', category: '年度稅務', title: '年度印領清冊與扣繳憑單申報', companies: ['忠倫', '遠揚', '保代'], assignees: ['蕭筠'], companyAssignments: { '忠倫': [], '遠揚': [], '保代': ['蕭筠'] }, frequency: '每年', startDay: null, endDay: null, scheduleText: '每年 1月中 ~ 1月底', milestone: '1月底前申報扣繳憑單', durationHours: null, description: '印領清冊(每年1月中給會計師，1月底前需申報扣繳憑單)。忠倫、遠揚(負責人待確認)；保代：蕭筠。' },
+        { id: 't40', category: '年度稅務', title: '年度營所稅申報', companies: ['全方位', '忠倫', '遠揚', '保代'], assignees: ['萬通', '蕭筠'], companyAssignments: { '全方位': [], '忠倫': ['萬通', '蕭筠'], '遠揚': ['萬通', '蕭筠'], '保代': ['萬通', '蕭筠'] }, frequency: '每年', startDay: null, endDay: null, scheduleText: '每年 5/1 ~ 5/31', milestone: '5月底前完成申報', durationHours: null, description: '營所稅申報 5/1~5/31。全方位(負責人待確認)；忠倫、遠揚、保代：萬通製作，蕭筠查核。' },
+        { id: 't41', category: '年度法遵', title: '公司負責人及主要股東資訊申報', companies: ['全方位', '忠倫', '遠揚', '保代'], assignees: ['蕭筠'], companyAssignments: { '全方位': [], '忠倫': ['蕭筠'], '遠揚': ['蕭筠'], '保代': ['蕭筠'] }, frequency: '每年', startDay: null, endDay: null, scheduleText: '每年 3/1 ~ 3/31', milestone: '3月底前平台申報', durationHours: null, description: '公司負責人及主要股東資訊查詢平臺申報 (3/1-3/31完成)。全方位(負責人待確認)；忠倫、遠揚、保代：蕭筠。' }
       ]
     };
     /*__EMBEDDED_DATA_END__*/
@@ -534,6 +556,44 @@
     let INITIAL_HTML_TEMPLATE = '';
     let workloadChartInstance = null;
     let pendingConfirmAction = null;
+    let modalAssignMode = 'unified'; // 'unified' | 'byCompany'
+
+    function hasCompanyAssignments(task) {
+      return !!(task && task.companyAssignments && typeof task.companyAssignments === 'object' && Object.keys(task.companyAssignments).length > 0);
+    }
+
+    function getEffectiveCompanies(task) {
+      if (hasCompanyAssignments(task)) return Object.keys(task.companyAssignments);
+      return Array.isArray(task.companies) ? task.companies : [];
+    }
+
+    function getEffectiveAssignees(task) {
+      if (hasCompanyAssignments(task)) {
+        const set = new Set();
+        Object.values(task.companyAssignments).forEach(arr => {
+          if (Array.isArray(arr)) arr.forEach(n => set.add(n));
+        });
+        return Array.from(set);
+      }
+      return Array.isArray(task.assignees) ? task.assignees : [];
+    }
+
+    function getCompaniesForMember(task, memberName) {
+      if (!hasCompanyAssignments(task)) return [];
+      return Object.entries(task.companyAssignments)
+        .filter(([, arr]) => Array.isArray(arr) && arr.includes(memberName))
+        .map(([co]) => co);
+    }
+
+    function formatCompanyAssignmentsInline(task) {
+      if (!hasCompanyAssignments(task)) {
+        const a = getEffectiveAssignees(task);
+        return a.length ? a.join('、') : '待指派';
+      }
+      return Object.entries(task.companyAssignments)
+        .map(([co, arr]) => `${co}:${arr && arr.length ? arr.join('、') : '待指派'}`)
+        .join(' / ');
+    }
 
     const state = {
       updatedAt: DEFAULT_DATA.updatedAt,
@@ -631,23 +691,40 @@
     function getFilteredTasks() {
       const q = state.filters.search.trim().toLowerCase();
       return state.tasks.filter(t => {
+        const effCompanies = getEffectiveCompanies(t);
+        const effAssignees = getEffectiveAssignees(t);
         if (q) {
           const hay = [
             t.title, t.category, t.description, t.scheduleText, t.milestone,
-            ...(t.companies || []), ...(t.assignees || [])
+            ...effCompanies, ...effAssignees
           ].join(' ').toLowerCase();
           if (!hay.includes(q)) return false;
-        }
-        if (state.filters.assignee === 'UNASSIGNED') {
-          if (t.assignees && t.assignees.length > 0) return false;
-        } else if (state.filters.assignee !== 'ALL') {
-          if (!t.assignees || !t.assignees.includes(state.filters.assignee)) return false;
         }
         if (state.filters.frequency !== 'ALL' && t.frequency !== state.filters.frequency) {
           return false;
         }
         if (state.filters.company !== 'ALL') {
-          if (!t.companies || !t.companies.includes(state.filters.company)) return false;
+          if (!effCompanies.includes(state.filters.company)) return false;
+        }
+        if (state.filters.assignee === 'UNASSIGNED') {
+          if (hasCompanyAssignments(t)) {
+            if (state.filters.company !== 'ALL') {
+              const arr = t.companyAssignments[state.filters.company] || [];
+              if (arr.length > 0) return false;
+            } else {
+              const hasAnyEmpty = Object.values(t.companyAssignments).some(arr => !arr || arr.length === 0);
+              if (!hasAnyEmpty) return false;
+            }
+          } else if (effAssignees.length > 0) {
+            return false;
+          }
+        } else if (state.filters.assignee !== 'ALL') {
+          if (hasCompanyAssignments(t) && state.filters.company !== 'ALL') {
+            const arr = t.companyAssignments[state.filters.company] || [];
+            if (!arr.includes(state.filters.assignee)) return false;
+          } else if (!effAssignees.includes(state.filters.assignee)) {
+            return false;
+          }
         }
         return true;
       });
@@ -675,7 +752,7 @@
 
     function renderKPIs() {
       const total = state.tasks.length;
-      const unassigned = state.tasks.filter(t => !t.assignees || t.assignees.length === 0).length;
+      const unassigned = state.tasks.filter(t => getEffectiveAssignees(t).length === 0).length;
       const assigned = total - unassigned;
       const monthlyCount = state.tasks.filter(t => t.frequency === '每月' || t.frequency === '雙月').length;
       const tasksWithHours = state.tasks.filter(t => t.durationHours !== null && t.durationHours !== '' && !Number.isNaN(Number(t.durationHours)));
@@ -798,6 +875,19 @@
       }).join(' ');
     }
 
+    function renderTaskAssignmentBadges(task) {
+      if (!hasCompanyAssignments(task)) {
+        return renderAssigneeBadges(task.assignees);
+      }
+      return Object.entries(task.companyAssignments).map(([co, arr]) => {
+        if (!arr || arr.length === 0) {
+          return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-300"><span class="opacity-75">${escapeHtml(co)}：</span>待指派</span>`;
+        }
+        const c = getMemberColor(arr[0]);
+        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold ${c.bg} ${c.text} border ${c.border}"><span class="opacity-75">${escapeHtml(co)}：</span>${escapeHtml(arr.join('、'))}</span>`;
+      }).join(' ');
+    }
+
     function renderCompanyBadges(companies) {
       if (!companies || companies.length === 0) return '';
       return companies.map(co => `<span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-600 border border-slate-200">${escapeHtml(co)}</span>`).join(' ');
@@ -826,12 +916,15 @@
           const e = Math.max(s, Math.min(30, Number(t.endDay)));
           const leftPct = ((s - 1) / 30) * 100;
           const widthPct = ((e - s + 1) / 30) * 100;
-          const isUnassigned = !t.assignees || t.assignees.length === 0;
-          const barColor = isUnassigned ? '#f59e0b' : getMemberColor(t.assignees[0]).bar;
+          const effAssignees = getEffectiveAssignees(t);
+          const effCompanies = getEffectiveCompanies(t);
+          const isUnassigned = effAssignees.length === 0;
+          const barColor = isUnassigned ? '#f59e0b' : getMemberColor(effAssignees[0]).bar;
           const barBg = isUnassigned ? 'bg-amber-100 border-amber-400 text-amber-950' : 'text-white shadow-sm';
           const barStyle = isUnassigned
             ? `left:${leftPct}%; width:${widthPct}%;`
             : `left:${leftPct}%; width:${widthPct}%; background-color:${barColor};`;
+          const barLabel = formatCompanyAssignmentsInline(t);
 
           const freqTag = t.frequency === '雙月'
             ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-violet-100 text-violet-800 font-semibold">雙月</span>`
@@ -845,17 +938,17 @@
                   ${freqTag}
                 </div>
                 <div class="flex items-center gap-1 mt-1 flex-wrap">
-                  ${renderCompanyBadges(t.companies)}
+                  ${renderCompanyBadges(effCompanies)}
                   ${t.durationHours ? `<span class="text-[10px] text-slate-500">⏱ ${t.durationHours}h</span>` : ''}
                 </div>
               </div>
               <div class="flex-1 relative gantt-grid min-h-[48px] flex items-center">
                 <button type="button" data-open-task="${escapeHtml(t.id)}"
                   style="${barStyle}"
-                  title="${escapeHtml(t.title)} (${s}日~${e}日)｜${escapeHtml(t.milestone || '')}"
+                  title="${escapeHtml(t.title)} (${s}日~${e}日)｜${escapeHtml(barLabel)}｜${escapeHtml(t.milestone || '')}"
                   class="absolute h-8 rounded-lg px-2 flex items-center justify-between gap-1 text-[11px] font-medium border transition-transform hover:scale-[1.01] hover:z-10 overflow-hidden ${barBg}">
-                  <span class="truncate font-semibold">${isUnassigned ? '待指派' : escapeHtml(t.assignees.join('、'))}</span>
-                  <span class="truncate opacity-90 text-[10px] hidden sm:inline">${escapeHtml(t.milestone || `${s}-${e}日`)}</span>
+                  <span class="truncate font-semibold">${escapeHtml(barLabel)}</span>
+                  <span class="truncate opacity-90 text-[10px] hidden sm:inline shrink-0">${escapeHtml(t.milestone || `${s}-${e}日`)}</span>
                 </button>
               </div>
             </div>
@@ -892,8 +985,8 @@
               <p class="text-xs text-slate-600 mt-2 line-clamp-2">${escapeHtml(t.description)}</p>
             </div>
             <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 flex-wrap">
-              <div class="flex items-center gap-1 flex-wrap">${renderAssigneeBadges(t.assignees)}</div>
-              <div class="flex items-center gap-1 flex-wrap">${renderCompanyBadges(t.companies)}</div>
+              <div class="flex items-center gap-1 flex-wrap">${renderTaskAssignmentBadges(t)}</div>
+              ${hasCompanyAssignments(t) ? '' : `<div class="flex items-center gap-1 flex-wrap">${renderCompanyBadges(t.companies)}</div>`}
             </div>
           </div>
         `).join('');
@@ -912,13 +1005,16 @@
       }
 
       tbody.innerHTML = filtered.map(t => {
-        const isUnassigned = !t.assignees || t.assignees.length === 0;
+        const effAssignees = getEffectiveAssignees(t);
+        const effCompanies = getEffectiveCompanies(t);
+        const isUnassigned = effAssignees.length === 0;
+        const isByCo = hasCompanyAssignments(t);
         return `
           <tr class="hover:bg-slate-50/90 transition-colors ${isUnassigned ? 'bg-amber-50/25' : ''}">
             <td class="py-3 px-4 align-top">
               <div class="font-bold text-slate-900">${escapeHtml(t.title)}</div>
               <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(t.category || '一般作業')}</div>
-              <div class="flex flex-wrap gap-1 mt-1">${renderCompanyBadges(t.companies)}</div>
+              <div class="flex flex-wrap gap-1 mt-1">${renderCompanyBadges(effCompanies)}</div>
             </td>
             <td class="py-3 px-3 align-top">
               <span class="inline-block text-xs font-semibold px-2 py-0.5 rounded-full border ${FREQ_BADGE[t.frequency] || ''}">${escapeHtml(t.frequency)}</span>
@@ -931,21 +1027,24 @@
               ${formatDuration(t.durationHours)}
             </td>
             <td class="py-3 px-3 align-top">
-              <div class="flex flex-wrap gap-1 mb-1.5">${renderAssigneeBadges(t.assignees)}</div>
-              ${!state.readOnly ? `
+              <div class="flex flex-wrap gap-1 mb-1.5">${renderTaskAssignmentBadges(t)}</div>
+              ${!state.readOnly && !isByCo ? `
                 <select data-quick-assign="${escapeHtml(t.id)}" class="w-full text-xs border border-slate-200 rounded-md px-1.5 py-1 bg-white text-slate-600 focus:outline-none focus:ring-1 focus:ring-indigo-500">
                   <option value="">＋ 快速切換/新增負責人...</option>
-                  ${state.members.map(m => `<option value="${escapeHtml(m.name)}">${t.assignees.includes(m.name) ? '✓ 移除 ' : '+ 指派 '}${escapeHtml(m.name)}</option>`).join('')}
+                  ${state.members.map(m => `<option value="${escapeHtml(m.name)}">${effAssignees.includes(m.name) ? '✓ 移除 ' : '+ 指派 '}${escapeHtml(m.name)}</option>`).join('')}
                 </select>
-              ` : ''}
+              ` : (!state.readOnly && isByCo ? `<button type="button" data-edit-id="${escapeHtml(t.id)}" class="text-[11px] text-indigo-600 hover:underline">依單位分派中 · 點擊調整</button>` : '')}
             </td>
             <td class="py-3 px-4 align-top text-xs text-slate-600 leading-relaxed max-w-xs">
               ${escapeHtml(t.description)}
             </td>
             <td class="py-3 px-3 align-top text-right edit-only">
-              <div class="inline-flex items-center gap-1">
+              <div class="inline-flex items-center gap-0.5">
                 <button type="button" data-edit-id="${escapeHtml(t.id)}" title="編輯" class="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition-colors">
                   <i data-lucide="pencil" class="w-4 h-4"></i>
+                </button>
+                <button type="button" data-duplicate-id="${escapeHtml(t.id)}" title="複製此工作" class="p-1.5 rounded-lg text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 transition-colors">
+                  <i data-lucide="copy" class="w-4 h-4"></i>
                 </button>
                 <button type="button" data-delete-id="${escapeHtml(t.id)}" title="刪除" class="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition-colors">
                   <i data-lucide="trash-2" class="w-4 h-4"></i>
@@ -958,6 +1057,9 @@
 
       tbody.querySelectorAll('[data-edit-id]').forEach(btn => {
         btn.addEventListener('click', () => openTaskModal(btn.getAttribute('data-edit-id')));
+      });
+      tbody.querySelectorAll('[data-duplicate-id]').forEach(btn => {
+        btn.addEventListener('click', () => duplicateTaskAndOpen(btn.getAttribute('data-duplicate-id')));
       });
       tbody.querySelectorAll('[data-delete-id]').forEach(btn => {
         btn.addEventListener('click', () => askDeleteTask(btn.getAttribute('data-delete-id')));
@@ -989,7 +1091,7 @@
 
     function renderWorkload(filtered) {
       // Unassigned pool
-      const unassigned = filtered.filter(t => !t.assignees || t.assignees.length === 0);
+      const unassigned = filtered.filter(t => getEffectiveAssignees(t).length === 0);
       document.getElementById('unassigned-pool-count').textContent = unassigned.length;
       const poolEl = document.getElementById('unassigned-pool-list');
       if (unassigned.length === 0) {
@@ -1023,7 +1125,7 @@
 
       // Member stats & cards
       const stats = state.members.map(m => {
-        const myTasks = filtered.filter(t => t.assignees && t.assignees.includes(m.name));
+        const myTasks = filtered.filter(t => getEffectiveAssignees(t).includes(m.name));
         const hours = myTasks.reduce((sum, t) => sum + (Number(t.durationHours) || 0), 0);
         return { member: m, tasks: myTasks, count: myTasks.length, hours: Number(hours.toFixed(2)) };
       });
@@ -1044,12 +1146,16 @@
                   <span>${escapeHtml(freq)}</span>
                   <span>${grouped[freq].length} 項</span>
                 </div>
-                ${grouped[freq].map(t => `
+                ${grouped[freq].map(t => {
+                  const myCos = getCompaniesForMember(t, s.member.name);
+                  const coTag = myCos.length ? `<span class="ml-1 text-[10px] px-1.5 py-0.2 rounded bg-white border border-slate-200 text-slate-600">${escapeHtml(myCos.join('、'))}</span>` : '';
+                  return `
                   <button type="button" data-open-task="${escapeHtml(t.id)}" class="w-full text-left px-2.5 py-1.5 rounded-lg bg-slate-50 hover:bg-indigo-50/70 border border-slate-100 hover:border-indigo-200 transition-colors flex items-center justify-between gap-2">
-                    <span class="text-xs font-medium text-slate-800 truncate">${escapeHtml(t.title)}</span>
+                    <span class="text-xs font-medium text-slate-800 truncate">${escapeHtml(t.title)}${coTag}</span>
                     <span class="text-[10px] text-slate-500 shrink-0">${escapeHtml(t.startDay ? `${t.startDay}-${t.endDay}日` : (t.milestone || t.frequency))}</span>
                   </button>
-                `).join('')}
+                `;
+                }).join('')}
               </div>
             `).join('');
 
@@ -1188,17 +1294,117 @@
         });
       });
 
+      // Populate per-company assignment matrix
+      const initialMap = {};
+      if (hasCompanyAssignments(task)) {
+        Object.entries(task.companyAssignments).forEach(([co, arr]) => {
+          initialMap[co] = Array.isArray(arr) ? [...arr] : [];
+        });
+      } else {
+        (task.companies || []).forEach(co => {
+          initialMap[co] = Array.isArray(task.assignees) ? [...task.assignees] : [];
+        });
+      }
+      renderCompanyMatrix(initialMap);
+      setModalAssignMode(hasCompanyAssignments(task) ? 'byCompany' : 'unified');
+
       // Disable inputs if readOnly
       const form = document.getElementById('form-task');
       form.querySelectorAll('input, select, textarea').forEach(el => {
         if (el.type !== 'hidden') el.disabled = state.readOnly;
       });
+      document.getElementById('btn-assign-mode-unified').disabled = state.readOnly;
+      document.getElementById('btn-assign-mode-by-company').disabled = state.readOnly;
       document.getElementById('btn-save-task').classList.toggle('hidden', state.readOnly);
       document.getElementById('btn-delete-in-modal').classList.toggle('hidden', isNew || state.readOnly);
+      document.getElementById('btn-duplicate-in-modal').classList.toggle('hidden', isNew || state.readOnly);
 
       const modal = document.getElementById('modal-task');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+    }
+
+    function setModalAssignMode(mode) {
+      modalAssignMode = mode;
+      const isByCo = mode === 'byCompany';
+      document.getElementById('panel-assign-unified').classList.toggle('hidden', isByCo);
+      document.getElementById('panel-assign-by-company').classList.toggle('hidden', !isByCo);
+      document.getElementById('btn-assign-mode-unified').className = !isByCo
+        ? 'px-2.5 py-1 rounded-md font-semibold transition-all bg-white text-indigo-700 shadow-xs'
+        : 'px-2.5 py-1 rounded-md font-medium transition-all text-slate-600 hover:text-slate-900';
+      document.getElementById('btn-assign-mode-by-company').className = isByCo
+        ? 'px-2.5 py-1 rounded-md font-semibold transition-all bg-white text-indigo-700 shadow-xs'
+        : 'px-2.5 py-1 rounded-md font-medium transition-all text-slate-600 hover:text-slate-900';
+    }
+
+    function renderCompanyMatrix(companyMap) {
+      const matrix = document.getElementById('input-company-matrix');
+      const allCos = Array.from(new Set([...ALL_COMPANIES, ...Object.keys(companyMap || {})]));
+      matrix.innerHTML = allCos.map(co => {
+        const enabled = Object.prototype.hasOwnProperty.call(companyMap || {}, co);
+        const assigned = enabled ? (companyMap[co] || []) : [];
+        return `
+          <div data-matrix-row="${escapeHtml(co)}" class="p-2.5 rounded-lg border transition-colors ${enabled ? 'bg-white border-indigo-200' : 'bg-slate-100/70 border-slate-200 opacity-75'}">
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="inline-flex items-center gap-1.5 min-w-[82px] text-xs font-bold text-slate-800 cursor-pointer select-none">
+                <input type="checkbox" data-matrix-enable="${escapeHtml(co)}" ${enabled ? 'checked' : ''} ${state.readOnly ? 'disabled' : ''} class="rounded text-indigo-600 focus:ring-indigo-500" />
+                <span>${escapeHtml(co)}</span>
+              </label>
+              <div data-matrix-members="${escapeHtml(co)}" class="flex flex-wrap gap-1.5 flex-1 ${enabled ? '' : 'pointer-events-none opacity-40'}">
+                ${state.members.map(m => {
+                  const checked = assigned.includes(m.name);
+                  return `
+                    <label class="inline-flex items-center gap-1 px-2 py-1 rounded-md border text-[11px] font-medium cursor-pointer select-none transition-colors ${checked ? 'bg-indigo-50 border-indigo-400 text-indigo-800' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}">
+                      <input type="checkbox" data-matrix-member="${escapeHtml(co)}" value="${escapeHtml(m.name)}" ${checked ? 'checked' : ''} ${state.readOnly ? 'disabled' : ''} class="rounded text-indigo-600 focus:ring-indigo-500" />
+                      <span>${escapeHtml(m.name)}</span>
+                    </label>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      matrix.querySelectorAll('[data-matrix-enable]').forEach(cb => {
+        cb.addEventListener('change', () => {
+          const co = cb.getAttribute('data-matrix-enable');
+          const row = matrix.querySelector(`[data-matrix-row="${CSS.escape(co)}"]`);
+          const membersWrap = matrix.querySelector(`[data-matrix-members="${CSS.escape(co)}"]`);
+          if (cb.checked) {
+            row.className = 'p-2.5 rounded-lg border transition-colors bg-white border-indigo-200';
+            membersWrap.classList.remove('pointer-events-none', 'opacity-40');
+          } else {
+            row.className = 'p-2.5 rounded-lg border transition-colors bg-slate-100/70 border-slate-200 opacity-75';
+            membersWrap.classList.add('pointer-events-none', 'opacity-40');
+          }
+        });
+      });
+
+      matrix.querySelectorAll('[data-matrix-member]').forEach(cb => {
+        cb.addEventListener('change', () => {
+          cb.parentElement.className = cb.checked
+            ? 'inline-flex items-center gap-1 px-2 py-1 rounded-md border text-[11px] font-medium cursor-pointer select-none transition-colors bg-indigo-50 border-indigo-400 text-indigo-800'
+            : 'inline-flex items-center gap-1 px-2 py-1 rounded-md border text-[11px] font-medium cursor-pointer select-none transition-colors bg-white border-slate-200 text-slate-600 hover:bg-slate-50';
+        });
+      });
+    }
+
+    function duplicateTaskAndOpen(taskId) {
+      const orig = state.tasks.find(t => t.id === taskId);
+      if (!orig) return;
+      const copy = clone(orig);
+      copy.id = 't_' + Date.now();
+      copy.title = `${orig.title} (複製)`;
+      const idx = state.tasks.findIndex(t => t.id === taskId);
+      state.tasks.splice(idx + 1, 0, copy);
+      saveState();
+      render();
+      openTaskModal(copy.id);
+      showToast(`已複製「${orig.title}」，可直接調整單位或負責人`);
     }
 
     function closeModal(id) {
@@ -1232,7 +1438,7 @@
       const list = document.getElementById('members-manage-list');
       list.innerHTML = state.members.map(m => {
         const c = COLOR_MAP[m.color] || COLOR_MAP.slate;
-        const count = state.tasks.filter(t => t.assignees && t.assignees.includes(m.name)).length;
+        const count = state.tasks.filter(t => getEffectiveAssignees(t).includes(m.name)).length;
         return `
           <div class="py-2.5 flex items-center justify-between gap-2">
             <div class="flex items-center gap-2">
@@ -1253,6 +1459,14 @@
             state.tasks.forEach(t => {
               if (Array.isArray(t.assignees)) {
                 t.assignees = t.assignees.filter(a => a !== name);
+              }
+              if (hasCompanyAssignments(t)) {
+                Object.keys(t.companyAssignments).forEach(co => {
+                  if (Array.isArray(t.companyAssignments[co])) {
+                    t.companyAssignments[co] = t.companyAssignments[co].filter(a => a !== name);
+                  }
+                });
+                t.assignees = getEffectiveAssignees(t);
               }
             });
             if (state.filters.assignee === name) state.filters.assignee = 'ALL';
@@ -1301,8 +1515,8 @@
         t.id,
         t.category,
         t.title,
-        (t.companies || []).join('、'),
-        (t.assignees && t.assignees.length) ? t.assignees.join('、') : '待指派',
+        getEffectiveCompanies(t).join('、'),
+        formatCompanyAssignmentsInline(t),
         t.frequency,
         t.scheduleText,
         t.startDay ?? '',
@@ -1453,11 +1667,56 @@
         if (id) askDeleteTask(id);
       });
 
+      document.getElementById('btn-duplicate-in-modal').addEventListener('click', () => {
+        const curTitle = document.getElementById('input-title').value.trim();
+        document.getElementById('input-task-id').value = '';
+        document.getElementById('input-title').value = curTitle.endsWith('(複製)') ? curTitle : `${curTitle} (複製)`;
+        document.getElementById('modal-task-title').textContent = '複製並新增工作項目';
+        document.getElementById('btn-delete-in-modal').classList.add('hidden');
+        document.getElementById('btn-duplicate-in-modal').classList.add('hidden');
+        showToast('已複製工作內容，修改單位或負責人後按「儲存變更」即可建立');
+      });
+
+      document.getElementById('btn-assign-mode-unified').addEventListener('click', () => setModalAssignMode('unified'));
+      document.getElementById('btn-assign-mode-by-company').addEventListener('click', () => {
+        // Carry over currently checked companies & assignees if matrix has none enabled yet
+        const anyEnabled = document.querySelectorAll('#input-company-matrix [data-matrix-enable]:checked').length > 0;
+        if (!anyEnabled) {
+          const checkedCos = Array.from(document.querySelectorAll('#input-companies-group input:checked')).map(i => i.value);
+          const checkedAssignees = Array.from(document.querySelectorAll('#input-assignees-group input:checked')).map(i => i.value);
+          const seed = {};
+          (checkedCos.length ? checkedCos : ['忠倫', '遠揚']).forEach(co => { seed[co] = [...checkedAssignees]; });
+          renderCompanyMatrix(seed);
+        }
+        setModalAssignMode('byCompany');
+      });
+
       document.getElementById('form-task').addEventListener('submit', e => {
         e.preventDefault();
         const id = document.getElementById('input-task-id').value;
-        const assignees = Array.from(document.querySelectorAll('#input-assignees-group input:checked')).map(i => i.value);
-        const companies = Array.from(document.querySelectorAll('#input-companies-group input:checked')).map(i => i.value);
+        let assignees = [];
+        let companies = [];
+        let companyAssignments = null;
+
+        if (modalAssignMode === 'byCompany') {
+          const map = {};
+          const assigneeSet = new Set();
+          document.querySelectorAll('#input-company-matrix [data-matrix-enable]:checked').forEach(cb => {
+            const co = cb.getAttribute('data-matrix-enable');
+            const members = Array.from(document.querySelectorAll(`#input-company-matrix [data-matrix-member="${CSS.escape(co)}"]:checked`)).map(i => i.value);
+            map[co] = members;
+            members.forEach(m => assigneeSet.add(m));
+          });
+          if (Object.keys(map).length > 0) {
+            companyAssignments = map;
+            companies = Object.keys(map);
+            assignees = Array.from(assigneeSet);
+          }
+        } else {
+          assignees = Array.from(document.querySelectorAll('#input-assignees-group input:checked')).map(i => i.value);
+          companies = Array.from(document.querySelectorAll('#input-companies-group input:checked')).map(i => i.value);
+        }
+
         const startRaw = document.getElementById('input-start-day').value;
         const endRaw = document.getElementById('input-end-day').value;
         const durRaw = document.getElementById('input-duration').value;
@@ -1477,6 +1736,7 @@
           endDay,
           assignees,
           companies,
+          companyAssignments,
           description: document.getElementById('input-description').value.trim()
         };
 
