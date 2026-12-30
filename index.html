@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>財務暨行政工作分配管理系統</title>
+  <title>工作分配管理系統｜財務暨管理部・保險行政部</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -56,22 +56,31 @@
 <body class="min-h-screen flex flex-col">
   <!-- Top Header -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div id="dept-accent-strip" class="h-1.5 w-full bg-indigo-600 transition-colors duration-200"></div>
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0">
-        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+        <div id="header-brand-icon" class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm transition-colors duration-200">
           <i data-lucide="calendar-check-2" class="w-5 h-5"></i>
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-2 flex-wrap">
-            <h1 class="text-lg sm:text-xl font-bold text-slate-900 truncate">財務暨行政工作分配管理系統</h1>
+            <h1 class="text-lg sm:text-xl font-bold text-slate-900 truncate">工作分配管理系統</h1>
             <span id="meta-updated-badge" class="text-xs font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200"></span>
           </div>
-          <p class="text-xs text-slate-500 truncate">原始資料基準：財務流程圖 (114.08.29) · 支援即時修改與 GitHub Pages 團隊公開檢視</p>
+          <p class="text-xs text-slate-500 truncate">財務暨管理部 ・ 保險行政部｜單一網址跨部門管理與 GitHub Pages 團隊公開檢視</p>
         </div>
       </div>
 
       <div class="flex items-center gap-2 flex-wrap">
-        <button id="btn-toggle-mode" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100">
+        <button id="btn-sync-now" type="button" title="從雲端重新拉取最新資料" class="hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100 transition-colors">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          <span id="sync-status-text">已同步</span>
+        </button>
+        <button id="btn-open-cloud-admin" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100">
+          <i data-lucide="shield" class="w-3.5 h-3.5"></i>
+          <span id="cloud-lock-label">權限控制</span>
+        </button>
+        <button id="btn-toggle-mode" type="button" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100">
           <i data-lucide="eye" class="w-3.5 h-3.5"></i>
           <span id="mode-label">編輯模式</span>
         </button>
@@ -89,10 +98,56 @@
         </button>
       </div>
     </div>
+    <!-- Department Switcher Bar -->
+    <div class="bg-slate-50/90 border-t border-slate-200/80">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span class="text-xs font-semibold text-slate-500 mr-1 hidden sm:inline">切換部門：</span>
+          <button type="button" data-dept="財務暨管理部" class="dept-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5">
+            <i data-lucide="landmark" class="w-4 h-4"></i>
+            <span>財務暨管理部</span>
+            <span id="dept-count-finance" class="text-[11px] px-1.5 py-0.2 rounded-full"></span>
+          </button>
+          <button type="button" data-dept="保險行政部" class="dept-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5">
+            <i data-lucide="shield-check" class="w-4 h-4"></i>
+            <span>保險行政部</span>
+            <span id="dept-count-insurance" class="text-[11px] px-1.5 py-0.2 rounded-full"></span>
+          </button>
+          <button type="button" data-dept="ALL" class="dept-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all flex items-center gap-1.5">
+            <i data-lucide="layers" class="w-4 h-4"></i>
+            <span>全部部門總覽</span>
+            <span id="dept-count-all" class="text-[11px] px-1.5 py-0.2 rounded-full"></span>
+          </button>
+        </div>
+        <div id="active-dept-hint" class="text-[11px] text-slate-500"></div>
+      </div>
+    </div>
   </header>
 
   <!-- Main Content -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
+    <!-- Prominent Department Banner -->
+    <section id="dept-hero-banner" class="rounded-2xl border px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 transition-colors duration-200 bg-indigo-50/80 border-indigo-200">
+      <div class="flex items-center gap-3 min-w-0">
+        <div id="dept-banner-badge" class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+          <i data-lucide="landmark" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 id="dept-banner-title" class="text-base sm:text-lg font-extrabold text-indigo-950">財務暨管理部 — 工作分配看板</h2>
+            <span id="dept-banner-pill" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-600 text-white">獨立部門視圖</span>
+          </div>
+          <p id="dept-banner-desc" class="text-xs text-indigo-900/75 mt-0.5">目前僅顯示「財務暨管理部」專屬的工作項目、甘特圖排程與人員負載。</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 text-xs">
+        <button id="btn-copy-dept-link" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-medium bg-white/90 text-slate-700 border border-slate-200 hover:bg-white shadow-xs transition-colors">
+          <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+          <span>複製此部門檢視參數</span>
+        </button>
+      </div>
+    </section>
+
     <!-- KPI Cards -->
     <section id="kpi-strip" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3"></section>
 
@@ -258,14 +313,21 @@
       </div>
       <form id="form-task" class="p-5 overflow-y-auto scrollbar-thin space-y-4 text-sm">
         <input type="hidden" id="input-task-id" />
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">所屬部門 <span class="text-rose-500">*</span></label>
+            <select id="input-department" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none font-medium">
+              <option value="財務暨管理部">財務暨管理部</option>
+              <option value="保險行政部">保險行政部</option>
+            </select>
+          </div>
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">工作名稱 <span class="text-rose-500">*</span></label>
             <input id="input-title" type="text" required placeholder="例：發佣明細表" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">流程類別 / 群組</label>
-            <input id="input-category" type="text" placeholder="例：發佣作業、請款審核、財報稅務" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            <input id="input-category" type="text" placeholder="例：發佣作業、核保行政" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
           </div>
         </div>
 
@@ -359,17 +421,22 @@
 
   <!-- Members Management Modal -->
   <div id="modal-members" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
-    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md animate-fade-in">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-lg animate-fade-in">
       <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
-        <h3 class="text-base font-bold text-slate-900">團隊成員管理</h3>
+        <h3 class="text-base font-bold text-slate-900">團隊成員管理 (依部門分組)</h3>
         <button id="btn-close-members-modal" type="button" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
       <div class="p-5 space-y-4">
-        <form id="form-add-member" class="flex items-center gap-2">
-          <input id="input-new-member-name" type="text" required placeholder="輸入新成員姓名..." class="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
-          <select id="input-new-member-color" class="px-2.5 py-2 text-sm border border-slate-300 rounded-lg bg-white">
+        <form id="form-add-member" class="flex flex-wrap sm:flex-nowrap items-center gap-2">
+          <input id="input-new-member-name" type="text" required placeholder="輸入新成員姓名..." class="flex-1 min-w-[120px] px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+          <select id="input-new-member-dept" class="px-2.5 py-2 text-xs border border-slate-300 rounded-lg bg-white">
+            <option value="財務暨管理部">財務暨管理部</option>
+            <option value="保險行政部">保險行政部</option>
+            <option value="跨部門共用">跨部門共用</option>
+          </select>
+          <select id="input-new-member-color" class="px-2 py-2 text-xs border border-slate-300 rounded-lg bg-white">
             <option value="indigo">靛藍</option>
             <option value="emerald">翠綠</option>
             <option value="sky">天藍</option>
@@ -462,6 +529,109 @@
     </div>
   </div>
 
+  <!-- Cloud Sync & Admin Permission Modal -->
+  <div id="modal-cloud-admin" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-2xl max-h-[90vh] flex flex-col animate-fade-in">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+          <i data-lucide="shield-check" class="w-5 h-5 text-indigo-600"></i>
+          <span>全站編輯權限控制 &amp; Google 試算表雲端同步</span>
+        </h3>
+        <button id="btn-close-cloud-modal" type="button" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5 overflow-y-auto scrollbar-thin space-y-5 text-sm">
+        <!-- Current Global Permission Status -->
+        <div id="cloud-permission-card" class="p-4 rounded-xl border flex flex-wrap items-center justify-between gap-3 bg-slate-50 border-slate-200">
+          <div>
+            <div class="text-xs font-semibold text-slate-500">目前全站權限狀態</div>
+            <div id="cloud-permission-status-text" class="text-base font-bold text-slate-900 mt-0.5"></div>
+            <div id="cloud-connection-sub" class="text-xs text-slate-500 mt-0.5"></div>
+          </div>
+          <div id="admin-badge-area"></div>
+        </div>
+
+        <!-- Admin Authentication -->
+        <div id="admin-login-box" class="p-4 rounded-xl bg-indigo-50/60 border border-indigo-200 space-y-3">
+          <div class="text-xs font-bold text-indigo-950 flex items-center gap-1.5">
+            <i data-lucide="lock" class="w-4 h-4 text-indigo-600"></i>
+            <span>管理員驗證（驗證後可開關全站編輯權限、綁定雲端網址）</span>
+          </div>
+          <form id="form-admin-login" class="flex flex-wrap items-center gap-2">
+            <input id="input-admin-pin" type="password" autocomplete="off" placeholder="請輸入管理員密碼（預設 1234）" class="flex-1 min-w-[180px] px-3 py-2 text-sm border border-indigo-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <button type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 shadow-xs">解鎖管理員</button>
+          </form>
+          <p class="text-[11px] text-indigo-800/80">提示：串接 Google 試算表後，可直接在試算表的 <code>Config</code> 分頁隨時更改管理員密碼。</p>
+        </div>
+
+        <!-- Admin Controls (Shown only after admin unlock) -->
+        <div id="admin-controls-box" class="hidden space-y-4">
+          <!-- Master Toggle Switch -->
+          <div class="p-4 rounded-xl border border-slate-200 bg-white space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h4 class="font-bold text-slate-900">全站編輯總開關（控制所有同事）</h4>
+                <p class="text-xs text-slate-500 mt-0.5">打開後，所有同事進入網址即可共同編輯並即時同步；關閉後，同事僅能唯讀檢視（管理員驗證後仍可編輯）。</p>
+              </div>
+              <button id="btn-master-edit-toggle" type="button" class="px-4 py-2 rounded-lg text-xs font-bold shadow-sm transition-colors"></button>
+            </div>
+            <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
+              <span class="text-slate-500">管理員本人操作完畢後可登出鎖定：</span>
+              <button id="btn-admin-logout" type="button" class="text-slate-600 hover:text-rose-600 font-medium underline">登出管理員</button>
+            </div>
+          </div>
+
+          <!-- Google Apps Script Endpoint Binding -->
+          <div class="p-4 rounded-xl border border-emerald-200 bg-emerald-50/50 space-y-3">
+            <div>
+              <h4 class="font-bold text-emerald-950">Google 試算表雲端資料庫設定 (Apps Script Web App)</h4>
+              <p class="text-xs text-emerald-800 mt-0.5">貼上你部署好的 Google Apps Script 網頁應用程式網址（<code>https://script.google.com/macros/s/.../exec</code>），之後點「匯出 / GitHub」下載一次 <code>index.html</code> 覆蓋 GitHub，全體同事即自動連上同一個試算表！</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <input id="input-cloud-api-url" type="url" placeholder="https://script.google.com/macros/s/xxxxx/exec" class="flex-1 min-w-[220px] px-3 py-2 text-xs border border-emerald-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <button id="btn-save-cloud-url" type="button" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700">儲存並連線</button>
+            </div>
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button id="btn-push-local-to-cloud" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white text-emerald-800 border border-emerald-300 hover:bg-emerald-100/60">
+                <i data-lucide="cloud-upload" class="w-3.5 h-3.5"></i>
+                <span>將目前畫面資料上傳覆蓋雲端</span>
+              </button>
+              <button id="btn-pull-cloud-now" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white text-sky-800 border border-sky-300 hover:bg-sky-50">
+                <i data-lucide="cloud-download" class="w-3.5 h-3.5"></i>
+                <span>從雲端拉取最新資料</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Apps Script Setup Guide & One-Click Copy -->
+          <details class="p-4 rounded-xl border border-slate-200 bg-slate-50">
+            <summary class="text-xs font-bold text-slate-800 cursor-pointer select-none flex items-center justify-between">
+              <span>📋 展開：5 分鐘架設免費 Google 試算表後端（含一鍵複製程式碼）</span>
+            </summary>
+            <div class="mt-3 space-y-3 text-xs text-slate-700">
+              <ol class="list-decimal list-inside space-y-1.5 leading-relaxed">
+                <li>到 Google 雲端硬碟建立一份新的 <strong>Google 試算表</strong>（名稱如：<code>工作分配雲端資料庫</code>）。</li>
+                <li>點上方選單 <strong>擴充功能 → Apps Script</strong>，把預設程式碼全部清空，貼上下方程式碼並按儲存（Ctrl+S）。</li>
+                <li>點右上角 <strong>部署 → 新增部署作業</strong> → 類型選 <strong>網頁應用程式</strong>：
+                  <br/>・執行身分：<strong>我 (Me)</strong>　・誰可以存取：<strong>所有人 (Anyone)</strong> → 點「部署」並授權。</li>
+                <li>複製產生的 <strong>網頁應用程式網址</strong>，貼回上方輸入框按「儲存並連線」，再按一次「將目前畫面資料上傳覆蓋雲端」與「匯出 / GitHub → 下載最新版 index.html」上傳覆蓋即可！</li>
+              </ol>
+              <div class="flex items-center justify-between">
+                <span class="font-semibold text-slate-800">Google Apps Script 完整程式碼 (Code.gs)</span>
+                <button id="btn-copy-gas-code" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700">
+                  <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                  <span>一鍵複製程式碼</span>
+                </button>
+              </div>
+              <pre id="gas-code-preview" class="p-3 rounded-lg bg-slate-900 text-slate-100 text-[11px] overflow-x-auto max-h-52 scrollbar-thin leading-relaxed"></pre>
+            </div>
+          </details>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Confirm Dialog Modal -->
   <div id="modal-confirm" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
     <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-sm p-5 space-y-4 animate-fade-in">
@@ -489,7 +659,14 @@
 
   <script id="app-script">
     const STORAGE_KEY = 'zhonglun_work_allocation_v1';
+    const DEFAULT_DEPARTMENT = '財務暨管理部';
+    const DEPARTMENTS = ['財務暨管理部', '保險行政部'];
     const ALL_COMPANIES = ['忠倫', '遠揚', '保代', '全方位', '中倫集團'];
+    const DEPT_BADGE = {
+      '財務暨管理部': 'bg-indigo-50 text-indigo-700 border-indigo-200',
+      '保險行政部':   'bg-teal-50 text-teal-700 border-teal-200',
+      '跨部門共用':   'bg-slate-100 text-slate-700 border-slate-200'
+    };
     const FREQUENCIES = ['每日', '每週', '每月', '雙月', '每半年', '每年', '不定時'];
 
     const COLOR_MAP = {
@@ -516,6 +693,10 @@
     /*__EMBEDDED_DATA_START__*/
     const DEFAULT_DATA = {
       updatedAt: '114.08.29 (原始PDF匯入)',
+      cloudConfig: {
+        apiUrl: '',
+        allowPublicEdit: true
+      },
       members: [
         { name: '金倫', color: 'indigo' },
         { name: '毓珊', color: 'emerald' },
@@ -676,13 +857,14 @@
 
     function getDuplicateGroups() {
       const groups = new Map();
-      state.tasks.forEach(t => {
-        const key = normalizeTaskBaseTitle(t.title);
-        if (!key) return;
-        if (!groups.has(key)) groups.set(key, []);
-        groups.get(key).push(t);
+      getDepartmentTasks().forEach(t => {
+        const base = normalizeTaskBaseTitle(t.title);
+        if (!base) return;
+        const key = `${getTaskDepartment(t)}::${base}`;
+        if (!groups.has(key)) groups.set(key, { baseName: base, list: [] });
+        groups.get(key).list.push(t);
       });
-      return Array.from(groups.entries()).filter(([, list]) => list.length > 1);
+      return Array.from(groups.values()).filter(g => g.list.length > 1).map(g => [g.baseName, g.list]);
     }
 
     function mergeDuplicateTasks() {
@@ -755,10 +937,148 @@
       );
     }
 
+    const LOCAL_ADMIN_FALLBACK_PIN = '1234';
+    const GAS_SCRIPT_TEMPLATE = `// Google Apps Script (Code.gs) - 工作分配管理系統雲端資料庫
+// 部署設定：執行身分 = 我 (Me)；誰可以存取 = 所有人 (Anyone)
+
+function getOrInitSheets() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let configSheet = ss.getSheetByName('Config');
+  if (!configSheet) {
+    configSheet = ss.insertSheet('Config');
+    configSheet.getRange('A1:B4').setValues([
+      ['key', 'value'],
+      ['allowPublicEdit', 'true'],
+      ['adminPin', '1234'],
+      ['updatedAt', '']
+    ]);
+  }
+  let dataSheet = ss.getSheetByName('Data');
+  if (!dataSheet) {
+    dataSheet = ss.insertSheet('Data');
+    dataSheet.getRange('A1:B1').setValues([['chunkIndex', 'jsonChunk']]);
+  }
+  return { configSheet, dataSheet };
+}
+
+function readConfig(configSheet) {
+  const rows = configSheet.getDataRange().getValues();
+  const cfg = { allowPublicEdit: true, adminPin: '1234', updatedAt: '' };
+  for (let i = 1; i < rows.length; i++) {
+    const k = String(rows[i][0] || '').trim();
+    const v = String(rows[i][1] ?? '').trim();
+    if (k === 'allowPublicEdit') cfg.allowPublicEdit = (v.toLowerCase() === 'true');
+    if (k === 'adminPin' && v) cfg.adminPin = v;
+    if (k === 'updatedAt') cfg.updatedAt = v;
+  }
+  return cfg;
+}
+
+function writeConfigKey(configSheet, key, value) {
+  const rows = configSheet.getDataRange().getValues();
+  for (let i = 1; i < rows.length; i++) {
+    if (String(rows[i][0] || '').trim() === key) {
+      configSheet.getRange(i + 1, 2).setValue(String(value));
+      return;
+    }
+  }
+  configSheet.appendRow([key, String(value)]);
+}
+
+function readPayloadJson(dataSheet) {
+  const lastRow = dataSheet.getLastRow();
+  if (lastRow < 2) return null;
+  const values = dataSheet.getRange(2, 2, lastRow - 1, 1).getValues();
+  const joined = values.map(r => r[0] || '').join('');
+  if (!joined) return null;
+  try { return JSON.parse(joined); } catch (e) { return null; }
+}
+
+function writePayloadJson(dataSheet, obj) {
+  const str = JSON.stringify(obj);
+  const chunkSize = 45000;
+  const rows = [];
+  for (let i = 0; i < str.length; i += chunkSize) {
+    rows.push([rows.length + 1, str.slice(i, i + chunkSize)]);
+  }
+  dataSheet.clearContents();
+  dataSheet.getRange(1, 1, 1, 2).setValues([['chunkIndex', 'jsonChunk']]);
+  if (rows.length > 0) {
+    dataSheet.getRange(2, 1, rows.length, 2).setValues(rows);
+  }
+}
+
+function jsonOut(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doGet(e) {
+  const { configSheet, dataSheet } = getOrInitSheets();
+  const cfg = readConfig(configSheet);
+  const data = readPayloadJson(dataSheet);
+  return jsonOut({
+    ok: true,
+    allowPublicEdit: cfg.allowPublicEdit,
+    updatedAt: cfg.updatedAt,
+    data: data
+  });
+}
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const body = JSON.parse(e.postData.contents || '{}');
+    const action = body.action || '';
+    const { configSheet, dataSheet } = getOrInitSheets();
+    const cfg = readConfig(configSheet);
+    const isAdmin = String(body.adminPin || '') === String(cfg.adminPin);
+
+    if (action === 'verify_admin') {
+      return jsonOut({ ok: isAdmin, allowPublicEdit: cfg.allowPublicEdit, error: isAdmin ? '' : '管理員密碼錯誤' });
+    }
+
+    if (action === 'set_edit_mode') {
+      if (!isAdmin) return jsonOut({ ok: false, error: '無管理員權限' });
+      const nextVal = !!body.allowPublicEdit;
+      writeConfigKey(configSheet, 'allowPublicEdit', nextVal ? 'true' : 'false');
+      return jsonOut({ ok: true, allowPublicEdit: nextVal });
+    }
+
+    if (action === 'save_data') {
+      if (!cfg.allowPublicEdit && !isAdmin) {
+        return jsonOut({ ok: false, locked: true, allowPublicEdit: false, error: '管理員目前已關閉全站編輯模式（全員唯讀）' });
+      }
+      const nowStr = Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyy/MM/dd HH:mm');
+      const payload = {
+        updatedAt: nowStr,
+        members: Array.isArray(body.members) ? body.members : [],
+        tasks: Array.isArray(body.tasks) ? body.tasks : []
+      };
+      writePayloadJson(dataSheet, payload);
+      writeConfigKey(configSheet, 'updatedAt', nowStr);
+      return jsonOut({ ok: true, allowPublicEdit: cfg.allowPublicEdit, updatedAt: nowStr });
+    }
+
+    return jsonOut({ ok: false, error: '未知的操作類型' });
+  } catch (err) {
+    return jsonOut({ ok: false, error: String(err) });
+  } finally {
+    lock.releaseLock();
+  }
+}`;
+
     const state = {
       updatedAt: DEFAULT_DATA.updatedAt,
       members: [],
       tasks: [],
+      cloudApiUrl: (DEFAULT_DATA.cloudConfig && DEFAULT_DATA.cloudConfig.apiUrl) || '',
+      allowPublicEdit: DEFAULT_DATA.cloudConfig ? DEFAULT_DATA.cloudConfig.allowPublicEdit !== false : true,
+      isAdmin: false,
+      adminPin: '',
+      syncStatus: 'local', // 'local' | 'syncing' | 'synced' | 'error'
+      activeDept: DEFAULT_DEPARTMENT, // '財務暨管理部' | '保險行政部' | 'ALL'
       activeTab: 'timeline',
       chartMode: 'count', // 'count' | 'hours'
       readOnly: false,
@@ -774,7 +1094,43 @@
       return JSON.parse(JSON.stringify(obj));
     }
 
+    function normalizeDataDepartments(tasks, members) {
+      tasks.forEach(t => {
+        if (!t.department || !DEPARTMENTS.includes(t.department)) {
+          t.department = DEFAULT_DEPARTMENT;
+        }
+      });
+      members.forEach(m => {
+        if (!m.department) {
+          m.department = DEFAULT_DEPARTMENT;
+        }
+      });
+    }
+
+    function getTaskDepartment(task) {
+      return (task && task.department && DEPARTMENTS.includes(task.department)) ? task.department : DEFAULT_DEPARTMENT;
+    }
+
+    function getDepartmentTasks() {
+      if (state.activeDept === 'ALL') return state.tasks;
+      return state.tasks.filter(t => getTaskDepartment(t) === state.activeDept);
+    }
+
+    function getDepartmentMembers(deptOverride) {
+      const target = deptOverride || state.activeDept;
+      if (target === 'ALL') return state.members;
+      return state.members.filter(m => !m.department || m.department === target || m.department === '跨部門共用');
+    }
+
+    function renderDeptBadge(task) {
+      if (state.activeDept !== 'ALL') return '';
+      const d = getTaskDepartment(task);
+      const shortName = d === '財務暨管理部' ? '財務管理' : '保險行政';
+      return `<span class="text-[10px] px-1.5 py-0.2 rounded border font-semibold ${DEPT_BADGE[d] || ''}">${shortName}</span>`;
+    }
+
     function loadState() {
+      const embeddedUrl = (DEFAULT_DATA.cloudConfig && DEFAULT_DATA.cloudConfig.apiUrl) || '';
       try {
         const saved = localStorage.getItem(STORAGE_KEY);
         if (saved) {
@@ -783,6 +1139,12 @@
             state.tasks = parsed.tasks;
             state.members = parsed.members;
             state.updatedAt = parsed.updatedAt || DEFAULT_DATA.updatedAt;
+            state.cloudApiUrl = embeddedUrl || parsed.cloudApiUrl || '';
+            if (typeof parsed.allowPublicEdit === 'boolean') {
+              state.allowPublicEdit = parsed.allowPublicEdit;
+            }
+            normalizeDataDepartments(state.tasks, state.members);
+            computeEffectiveReadOnly();
             return;
           }
         }
@@ -792,20 +1154,190 @@
       state.tasks = clone(DEFAULT_DATA.tasks);
       state.members = clone(DEFAULT_DATA.members);
       state.updatedAt = DEFAULT_DATA.updatedAt;
+      state.cloudApiUrl = embeddedUrl;
+      state.allowPublicEdit = DEFAULT_DATA.cloudConfig ? DEFAULT_DATA.cloudConfig.allowPublicEdit !== false : true;
+      normalizeDataDepartments(state.tasks, state.members);
+      computeEffectiveReadOnly();
     }
 
-    function saveState() {
-      const now = new Date();
-      const pad = n => String(n).padStart(2, '0');
-      state.updatedAt = `${now.getFullYear()}/${pad(now.getMonth() + 1)}/${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+    function computeEffectiveReadOnly() {
+      // Admin can always edit; non-admin can edit only if allowPublicEdit is true and URL didn't force ?mode=view
+      const forceViewParam = (() => {
+        try { return new URLSearchParams(window.location.search).get('mode') === 'view'; } catch (e) { return false; }
+      })();
+      if (state.isAdmin) {
+        state.readOnly = !!state.manualPreviewReadOnly;
+      } else if (!state.allowPublicEdit || forceViewParam) {
+        state.readOnly = true;
+      } else {
+        state.readOnly = !!state.manualPreviewReadOnly;
+      }
+    }
+
+    function persistLocalOnly() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
           updatedAt: state.updatedAt,
+          cloudApiUrl: state.cloudApiUrl,
+          allowPublicEdit: state.allowPublicEdit,
           members: state.members,
           tasks: state.tasks
         }));
-      } catch (e) {
-        // Ignore storage errors in restricted environments
+      } catch (e) {}
+    }
+
+    function saveState(skipCloudPush) {
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      state.updatedAt = `${now.getFullYear()}/${pad(now.getMonth() + 1)}/${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+      persistLocalOnly();
+      if (!skipCloudPush && state.cloudApiUrl) {
+        pushToCloud(false);
+      }
+    }
+
+    async function cloudPost(payload) {
+      if (!state.cloudApiUrl) throw new Error('尚未設定雲端網址');
+      const res = await fetch(state.cloudApiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.json();
+    }
+
+    async function fetchFromCloud(showNotify) {
+      if (!state.cloudApiUrl) return;
+      state.syncStatus = 'syncing';
+      renderCloudStatusUI();
+      try {
+        const sep = state.cloudApiUrl.includes('?') ? '&' : '?';
+        const res = await fetch(`${state.cloudApiUrl}${sep}t=${Date.now()}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        if (!json.ok) throw new Error(json.error || '讀取失敗');
+        state.allowPublicEdit = !!json.allowPublicEdit;
+        if (json.data && Array.isArray(json.data.tasks) && Array.isArray(json.data.members)) {
+          state.tasks = json.data.tasks;
+          state.members = json.data.members;
+          state.updatedAt = json.updatedAt || json.data.updatedAt || state.updatedAt;
+          normalizeDataDepartments(state.tasks, state.members);
+        }
+        computeEffectiveReadOnly();
+        persistLocalOnly();
+        state.syncStatus = 'synced';
+        render();
+        if (showNotify) showToast(state.allowPublicEdit ? '已同步雲端最新資料（目前開放編輯）' : '已同步雲端最新資料（目前已鎖定唯讀）');
+      } catch (err) {
+        state.syncStatus = 'error';
+        renderCloudStatusUI();
+        if (showNotify) showToast('雲端連線失敗，目前使用本機資料');
+      }
+    }
+
+    async function pushToCloud(showNotify) {
+      if (!state.cloudApiUrl) return;
+      state.syncStatus = 'syncing';
+      renderCloudStatusUI();
+      try {
+        const res = await cloudPost({
+          action: 'save_data',
+          adminPin: state.isAdmin ? state.adminPin : '',
+          members: state.members,
+          tasks: state.tasks
+        });
+        if (!res.ok) {
+          if (res.locked) {
+            state.allowPublicEdit = false;
+            computeEffectiveReadOnly();
+            render();
+            showToast('管理員已關閉編輯權限，變更未寫入雲端');
+          } else {
+            showToast('雲端儲存失敗：' + (res.error || '請稍後再試'));
+          }
+          state.syncStatus = 'error';
+          renderCloudStatusUI();
+          return;
+        }
+        if (res.updatedAt) state.updatedAt = res.updatedAt;
+        state.allowPublicEdit = !!res.allowPublicEdit;
+        persistLocalOnly();
+        state.syncStatus = 'synced';
+        renderCloudStatusUI();
+        document.getElementById('meta-updated-badge').textContent = `更新：${state.updatedAt}`;
+        if (showNotify) showToast('已成功將資料同步上傳至 Google 試算表！');
+      } catch (err) {
+        state.syncStatus = 'error';
+        renderCloudStatusUI();
+        if (showNotify) showToast('上傳雲端失敗，請檢查網路或 Apps Script 部署權限');
+      }
+    }
+
+    function renderCloudStatusUI() {
+      const syncBtn = document.getElementById('btn-sync-now');
+      const syncText = document.getElementById('sync-status-text');
+      const lockBtn = document.getElementById('btn-open-cloud-admin');
+      const lockLabel = document.getElementById('cloud-lock-label');
+
+      if (state.cloudApiUrl) {
+        syncBtn.classList.remove('hidden');
+        if (state.syncStatus === 'syncing') {
+          syncText.textContent = '同步中...';
+        } else if (state.syncStatus === 'error') {
+          syncText.textContent = '同步異常(重試)';
+        } else {
+          syncText.textContent = '雲端已同步';
+        }
+      } else {
+        syncBtn.classList.add('hidden');
+      }
+
+      if (state.isAdmin) {
+        lockLabel.textContent = state.allowPublicEdit ? '管理員 · 開放編輯中' : '管理員 · 已鎖全員唯讀';
+        lockBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors bg-indigo-50 text-indigo-800 border-indigo-300 hover:bg-indigo-100';
+      } else if (!state.allowPublicEdit) {
+        lockLabel.textContent = '全員唯讀 (管理員解鎖)';
+        lockBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100';
+      } else {
+        lockLabel.textContent = '開放編輯 · 權限控制';
+        lockBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100';
+      }
+
+      // Sync modal UI if open
+      const statusText = document.getElementById('cloud-permission-status-text');
+      const connSub = document.getElementById('cloud-connection-sub');
+      const permCard = document.getElementById('cloud-permission-card');
+      const badgeArea = document.getElementById('admin-badge-area');
+      const loginBox = document.getElementById('admin-login-box');
+      const controlsBox = document.getElementById('admin-controls-box');
+      const masterBtn = document.getElementById('btn-master-edit-toggle');
+
+      if (statusText) {
+        if (state.allowPublicEdit) {
+          statusText.textContent = '🟢 目前開放大家編輯';
+          permCard.className = 'p-4 rounded-xl border flex flex-wrap items-center justify-between gap-3 bg-emerald-50/70 border-emerald-200';
+        } else {
+          statusText.textContent = '🔒 目前已鎖定：大家僅能唯讀檢視';
+          permCard.className = 'p-4 rounded-xl border flex flex-wrap items-center justify-between gap-3 bg-amber-50/80 border-amber-200';
+        }
+        connSub.textContent = state.cloudApiUrl
+          ? '雲端狀態：已綁定 Google 試算表（開關與資料即時同步全體同事）'
+          : '雲端狀態：尚未綁定 Google 試算表（請先驗證管理員並貼上 Apps Script 網址）';
+        badgeArea.innerHTML = state.isAdmin
+          ? '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-600 text-white">管理員已驗證</span>'
+          : '<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-200 text-slate-700">一般訪客</span>';
+        loginBox.classList.toggle('hidden', state.isAdmin);
+        controlsBox.classList.toggle('hidden', !state.isAdmin);
+        if (masterBtn) {
+          if (state.allowPublicEdit) {
+            masterBtn.textContent = '🔒 立即關閉編輯（切換全員唯讀）';
+            masterBtn.className = 'px-4 py-2 rounded-lg text-xs font-bold shadow-sm transition-colors bg-amber-600 text-white hover:bg-amber-700';
+          } else {
+            masterBtn.textContent = '🟢 立即開放大家編輯';
+            masterBtn.className = 'px-4 py-2 rounded-lg text-xs font-bold shadow-sm transition-colors bg-emerald-600 text-white hover:bg-emerald-700';
+          }
+        }
       }
     }
 
@@ -850,7 +1382,7 @@
 
     function getFilteredTasks() {
       const q = state.filters.search.trim().toLowerCase();
-      return state.tasks.filter(t => {
+      return getDepartmentTasks().filter(t => {
         const effCompanies = getEffectiveCompanies(t);
         const effAssignees = getEffectiveAssignees(t);
         if (q) {
@@ -901,8 +1433,10 @@
       });
       const modeBtn = document.getElementById('btn-toggle-mode');
       const modeLabel = document.getElementById('mode-label');
-      if (state.readOnly) {
-        modeLabel.textContent = '團隊檢視模式 (唯讀)';
+      if (!state.allowPublicEdit && !state.isAdmin) {
+        modeBtn.className = 'hidden';
+      } else if (state.readOnly) {
+        modeLabel.textContent = '預覽唯讀';
         modeBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100';
       } else {
         modeLabel.textContent = '編輯模式';
@@ -911,11 +1445,12 @@
     }
 
     function renderKPIs() {
-      const total = state.tasks.length;
-      const unassigned = state.tasks.filter(t => getEffectiveAssignees(t).length === 0).length;
+      const deptTasks = getDepartmentTasks();
+      const total = deptTasks.length;
+      const unassigned = deptTasks.filter(t => getEffectiveAssignees(t).length === 0).length;
       const assigned = total - unassigned;
-      const monthlyCount = state.tasks.filter(t => t.frequency === '每月' || t.frequency === '雙月').length;
-      const tasksWithHours = state.tasks.filter(t => t.durationHours !== null && t.durationHours !== '' && !Number.isNaN(Number(t.durationHours)));
+      const monthlyCount = deptTasks.filter(t => t.frequency === '每月' || t.frequency === '雙月').length;
+      const tasksWithHours = deptTasks.filter(t => t.durationHours !== null && t.durationHours !== '' && !Number.isNaN(Number(t.durationHours)));
       const totalHours = tasksWithHours.reduce((acc, t) => acc + Number(t.durationHours), 0);
 
       const cards = [
@@ -1001,12 +1536,97 @@
     function renderAssigneeFilterOptions() {
       const sel = document.getElementById('filter-assignee');
       const current = state.filters.assignee;
+      const visibleMembers = getDepartmentMembers();
       sel.innerHTML = `
         <option value="ALL">所有負責人</option>
         <option value="UNASSIGNED">⚠️ 僅看「待指派」</option>
-        ${state.members.map(m => `<option value="${escapeHtml(m.name)}">${escapeHtml(m.name)}</option>`).join('')}
+        ${visibleMembers.map(m => `<option value="${escapeHtml(m.name)}">${escapeHtml(m.name)}</option>`).join('')}
       `;
-      sel.value = current;
+      sel.value = (current === 'ALL' || current === 'UNASSIGNED' || visibleMembers.some(m => m.name === current)) ? current : 'ALL';
+      state.filters.assignee = sel.value;
+    }
+
+    function renderDepartmentBar() {
+      const finCount = state.tasks.filter(t => getTaskDepartment(t) === '財務暨管理部').length;
+      const insCount = state.tasks.filter(t => getTaskDepartment(t) === '保險行政部').length;
+      document.getElementById('dept-count-finance').textContent = finCount;
+      document.getElementById('dept-count-insurance').textContent = insCount;
+      document.getElementById('dept-count-all').textContent = state.tasks.length;
+
+      document.querySelectorAll('.dept-btn').forEach(btn => {
+        const d = btn.getAttribute('data-dept');
+        const active = d === state.activeDept;
+        const badge = btn.querySelector('span[id^="dept-count-"]');
+        if (active) {
+          if (d === '保險行政部') {
+            btn.className = 'dept-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all flex items-center gap-1.5 bg-teal-600 text-white shadow-sm';
+            if (badge) badge.className = 'text-[11px] px-1.5 py-0.2 rounded-full bg-teal-500 text-white';
+          } else if (d === '財務暨管理部') {
+            btn.className = 'dept-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all flex items-center gap-1.5 bg-indigo-600 text-white shadow-sm';
+            if (badge) badge.className = 'text-[11px] px-1.5 py-0.2 rounded-full bg-indigo-500 text-white';
+          } else {
+            btn.className = 'dept-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all flex items-center gap-1.5 bg-slate-800 text-white shadow-sm';
+            if (badge) badge.className = 'text-[11px] px-1.5 py-0.2 rounded-full bg-slate-600 text-white';
+          }
+        } else {
+          btn.className = 'dept-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all flex items-center gap-1.5 bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 hover:text-slate-900';
+          if (badge) badge.className = 'text-[11px] px-1.5 py-0.2 rounded-full bg-slate-100 text-slate-600';
+        }
+      });
+
+      const hint = document.getElementById('active-dept-hint');
+      const strip = document.getElementById('dept-accent-strip');
+      const brandIcon = document.getElementById('header-brand-icon');
+      const banner = document.getElementById('dept-hero-banner');
+      const bannerBadge = document.getElementById('dept-banner-badge');
+      const bannerTitle = document.getElementById('dept-banner-title');
+      const bannerPill = document.getElementById('dept-banner-pill');
+      const bannerDesc = document.getElementById('dept-banner-desc');
+      const addBtn = document.getElementById('btn-add-task');
+
+      if (state.activeDept === '保險行政部') {
+        hint.textContent = '目前檢視：保險行政部（青綠主題）';
+        strip.className = 'h-1.5 w-full bg-teal-600 transition-colors duration-200';
+        brandIcon.className = 'w-10 h-10 rounded-xl bg-teal-600 text-white flex items-center justify-center shrink-0 shadow-sm transition-colors duration-200';
+        banner.className = 'rounded-2xl border px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 transition-colors duration-200 bg-teal-50/85 border-teal-200';
+        bannerBadge.className = 'w-9 h-9 rounded-xl bg-teal-600 text-white flex items-center justify-center shrink-0 shadow-xs';
+        bannerBadge.innerHTML = '<i data-lucide="shield-check" class="w-5 h-5"></i>';
+        bannerTitle.className = 'text-base sm:text-lg font-extrabold text-teal-950';
+        bannerTitle.textContent = '保險行政部 — 工作分配看板';
+        bannerPill.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-teal-600 text-white';
+        bannerPill.textContent = '保險行政部專屬';
+        bannerDesc.className = 'text-xs text-teal-900/75 mt-0.5';
+        bannerDesc.textContent = '目前僅顯示「保險行政部」的工作項目、時間軸與人員分工；點擊右上角「＋ 新增工作」將自動歸入此部門。';
+        addBtn.className = 'edit-only inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-teal-600 text-white hover:bg-teal-700 shadow-sm transition-colors' + (state.readOnly ? ' hidden' : '');
+      } else if (state.activeDept === 'ALL') {
+        hint.textContent = '目前顯示：跨部門合計總覽';
+        strip.className = 'h-1.5 w-full bg-slate-800 transition-colors duration-200';
+        brandIcon.className = 'w-10 h-10 rounded-xl bg-slate-800 text-white flex items-center justify-center shrink-0 shadow-sm transition-colors duration-200';
+        banner.className = 'rounded-2xl border px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 transition-colors duration-200 bg-slate-100 border-slate-300';
+        bannerBadge.className = 'w-9 h-9 rounded-xl bg-slate-800 text-white flex items-center justify-center shrink-0 shadow-xs';
+        bannerBadge.innerHTML = '<i data-lucide="layers" class="w-5 h-5"></i>';
+        bannerTitle.className = 'text-base sm:text-lg font-extrabold text-slate-900';
+        bannerTitle.textContent = '全部部門總覽（財務暨管理部 ＋ 保險行政部）';
+        bannerPill.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-white';
+        bannerPill.textContent = `財務 ${finCount} 項 ・ 保險行政 ${insCount} 項`;
+        bannerDesc.className = 'text-xs text-slate-600 mt-0.5';
+        bannerDesc.textContent = '每一筆工作皆會標註所屬部門徽章，方便主管跨部門一次檢視全局。';
+        addBtn.className = 'edit-only inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm transition-colors' + (state.readOnly ? ' hidden' : '');
+      } else {
+        hint.textContent = '目前檢視：財務暨管理部（靛藍主題）';
+        strip.className = 'h-1.5 w-full bg-indigo-600 transition-colors duration-200';
+        brandIcon.className = 'w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm transition-colors duration-200';
+        banner.className = 'rounded-2xl border px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 transition-colors duration-200 bg-indigo-50/80 border-indigo-200';
+        bannerBadge.className = 'w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs';
+        bannerBadge.innerHTML = '<i data-lucide="landmark" class="w-5 h-5"></i>';
+        bannerTitle.className = 'text-base sm:text-lg font-extrabold text-indigo-950';
+        bannerTitle.textContent = '財務暨管理部 — 工作分配看板';
+        bannerPill.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-600 text-white';
+        bannerPill.textContent = '財務暨管理部專屬';
+        bannerDesc.className = 'text-xs text-indigo-900/75 mt-0.5';
+        bannerDesc.textContent = '目前僅顯示「財務暨管理部」的工作項目、時間軸與人員分工；點擊右上角「＋ 新增工作」將自動歸入此部門。';
+        addBtn.className = 'edit-only inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm transition-colors' + (state.readOnly ? ' hidden' : '');
+      }
     }
 
     function renderTabs() {
@@ -1076,7 +1696,10 @@
 
       const ganttEl = document.getElementById('gantt-container');
       if (monthly.length === 0) {
-        ganttEl.innerHTML = `<div class="p-8 text-center text-sm text-slate-500">目前篩選條件下沒有月度/雙月時間軸項目。</div>`;
+        const isEmptyDept = getDepartmentTasks().length === 0 && state.activeDept !== 'ALL';
+        ganttEl.innerHTML = isEmptyDept
+          ? `<div class="p-10 text-center space-y-2"><div class="text-sm font-semibold text-slate-700">「${escapeHtml(state.activeDept)}」尚未建立工作項目</div><div class="text-xs text-slate-500">點擊右上角「＋ 新增工作」或先到「人員管理」新增此部門成員即可開始排程。</div></div>`
+          : `<div class="p-8 text-center text-sm text-slate-500">目前篩選條件下沒有月度/雙月時間軸項目。</div>`;
       } else {
         const rowsHtml = monthly.map((t, rowIdx) => {
           const s = Math.max(1, Math.min(30, Number(t.startDay)));
@@ -1128,6 +1751,7 @@
                 <div class="min-w-0 flex-1 cursor-pointer" data-open-task="${escapeHtml(t.id)}">
                   <div class="flex items-center gap-1.5">
                     <span class="text-xs font-bold text-slate-800 group-hover:text-indigo-700 truncate">${escapeHtml(t.title)}</span>
+                    ${renderDeptBadge(t)}
                     ${freqTag}
                   </div>
                   <div class="flex items-center gap-1 mt-1 flex-wrap">
@@ -1179,7 +1803,10 @@
           <div data-open-task="${escapeHtml(t.id)}" class="cursor-pointer p-3.5 rounded-xl border border-slate-200 hover:border-indigo-300 hover:shadow-sm transition-all bg-white flex flex-col justify-between gap-2">
             <div>
               <div class="flex items-start justify-between gap-2">
-                <span class="text-sm font-bold text-slate-900">${escapeHtml(t.title)}</span>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-sm font-bold text-slate-900">${escapeHtml(t.title)}</span>
+                  ${renderDeptBadge(t)}
+                </div>
                 <span class="shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-full border ${FREQ_BADGE[t.frequency] || ''}">${escapeHtml(t.frequency)}</span>
               </div>
               <div class="text-xs text-slate-500 mt-1 flex items-center gap-2 flex-wrap">
@@ -1270,7 +1897,10 @@
                   </div>
                 ` : ''}
                 <div class="min-w-0">
-                  <div class="font-bold text-slate-900">${escapeHtml(t.title)}</div>
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="font-bold text-slate-900">${escapeHtml(t.title)}</span>
+                    ${renderDeptBadge(t)}
+                  </div>
                   <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(t.category || '一般作業')}</div>
                   <div class="flex flex-wrap gap-1 mt-1">${renderCompanyBadges(effCompanies)}</div>
                 </div>
@@ -1392,8 +2022,11 @@
         });
       }
 
-      // Member stats & cards
-      const stats = state.members.map(m => {
+      // Member stats & cards (department members + any member assigned to filtered tasks)
+      const deptMemberNames = new Set(getDepartmentMembers().map(m => m.name));
+      filtered.forEach(t => getEffectiveAssignees(t).forEach(n => deptMemberNames.add(n)));
+      const relevantMembers = state.members.filter(m => deptMemberNames.has(m.name));
+      const stats = relevantMembers.map(m => {
         const myTasks = filtered.filter(t => getEffectiveAssignees(t).includes(m.name));
         const hours = myTasks.reduce((sum, t) => sum + (Number(t.durationHours) || 0), 0);
         return { member: m, tasks: myTasks, count: myTasks.length, hours: Number(hours.toFixed(2)) };
@@ -1504,16 +2137,18 @@
     function openTaskModal(taskId) {
       duplicateAfterId = null;
       const isNew = !taskId;
+      const defaultDept = state.activeDept === 'ALL' ? DEFAULT_DEPARTMENT : state.activeDept;
       const task = isNew
-        ? { id: '', category: '', title: '', companies: [], assignees: [], frequency: '每月', startDay: 1, endDay: 10, scheduleText: '', milestone: '', durationHours: '', description: '' }
+        ? { id: '', department: defaultDept, category: '', title: '', companies: [], assignees: [], frequency: '每月', startDay: 1, endDay: 10, scheduleText: '', milestone: '', durationHours: '', description: '' }
         : state.tasks.find(t => t.id === taskId);
       if (!task) return;
 
       document.getElementById('modal-task-title').textContent = isNew
-        ? '新增工作項目'
+        ? `新增工作項目 (${defaultDept})`
         : (state.readOnly ? `檢視工作詳情：${task.title}` : `編輯工作項目：${task.title}`);
 
       document.getElementById('input-task-id').value = task.id;
+      document.getElementById('input-department').value = getTaskDepartment(task);
       document.getElementById('input-title').value = task.title || '';
       document.getElementById('input-category').value = task.category || '';
       document.getElementById('input-frequency').value = task.frequency || '每月';
@@ -1709,17 +2344,38 @@
       list.innerHTML = state.members.map(m => {
         const c = COLOR_MAP[m.color] || COLOR_MAP.slate;
         const count = state.tasks.filter(t => getEffectiveAssignees(t).includes(m.name)).length;
+        const curDept = m.department || DEFAULT_DEPARTMENT;
         return `
           <div class="py-2.5 flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-              <span class="w-3 h-3 rounded-full ${c.dot}"></span>
-              <span class="text-sm font-semibold text-slate-800">${escapeHtml(m.name)}</span>
-              <span class="text-xs text-slate-400">(${count} 項工作)</span>
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-3 h-3 rounded-full shrink-0 ${c.dot}"></span>
+              <span class="text-sm font-semibold text-slate-800 truncate">${escapeHtml(m.name)}</span>
+              <span class="text-xs text-slate-400 shrink-0">(${count}項)</span>
             </div>
-            <button type="button" data-remove-member="${escapeHtml(m.name)}" class="text-xs text-rose-600 hover:bg-rose-50 px-2 py-1 rounded-md">移除</button>
+            <div class="flex items-center gap-2 shrink-0">
+              <select data-member-dept="${escapeHtml(m.name)}" class="text-xs border border-slate-200 rounded-md px-2 py-1 bg-white text-slate-700">
+                <option value="財務暨管理部" ${curDept === '財務暨管理部' ? 'selected' : ''}>財務暨管理部</option>
+                <option value="保險行政部" ${curDept === '保險行政部' ? 'selected' : ''}>保險行政部</option>
+                <option value="跨部門共用" ${curDept === '跨部門共用' ? 'selected' : ''}>跨部門共用</option>
+              </select>
+              <button type="button" data-remove-member="${escapeHtml(m.name)}" class="text-xs text-rose-600 hover:bg-rose-50 px-2 py-1 rounded-md">移除</button>
+            </div>
           </div>
         `;
       }).join('');
+
+      list.querySelectorAll('[data-member-dept]').forEach(sel => {
+        sel.addEventListener('change', () => {
+          const name = sel.getAttribute('data-member-dept');
+          const member = state.members.find(x => x.name === name);
+          if (member) {
+            member.department = sel.value;
+            saveState();
+            render();
+            showToast(`已將「${name}」調整為 ${sel.value}`);
+          }
+        });
+      });
 
       list.querySelectorAll('[data-remove-member]').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -1764,6 +2420,10 @@
     function exportUpdatedGitHubHtml() {
       const payload = {
         updatedAt: state.updatedAt,
+        cloudConfig: {
+          apiUrl: state.cloudApiUrl || '',
+          allowPublicEdit: state.allowPublicEdit
+        },
         members: state.members,
         tasks: state.tasks
       };
@@ -1779,9 +2439,10 @@
     }
 
     function exportCSV() {
-      const headers = ['編號', '類別', '工作名稱', '適用公司', '負責人員', '頻率', '起訖時間', '月時間軸起日', '月時間軸訖日', '關鍵節點', '預估耗時(小時)', '詳細說明'];
+      const headers = ['所屬部門', '編號', '類別', '工作名稱', '適用公司', '負責人員', '頻率', '起訖時間', '月時間軸起日', '月時間軸訖日', '關鍵節點', '預估耗時(小時)', '詳細說明'];
       const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-      const rows = state.tasks.map(t => [
+      const rows = getDepartmentTasks().map(t => [
+        getTaskDepartment(t),
         t.id,
         t.category,
         t.title,
@@ -1843,14 +2504,18 @@
 
     function render() {
       document.getElementById('meta-updated-badge').textContent = `更新：${state.updatedAt}`;
+      computeEffectiveReadOnly();
       renderModeUI();
+      renderCloudStatusUI();
+      renderDepartmentBar();
       renderAssigneeFilterOptions();
       renderKPIs();
       renderTabs();
 
+      const deptTotal = getDepartmentTasks().length;
       const filtered = getFilteredTasks();
       const hasFilter = state.filters.search || state.filters.assignee !== 'ALL' || state.filters.frequency !== 'ALL' || state.filters.company !== 'ALL';
-      document.getElementById('filter-result-count').textContent = `顯示 ${filtered.length} / ${state.tasks.length} 項工作`;
+      document.getElementById('filter-result-count').textContent = `顯示 ${filtered.length} / ${deptTotal} 項工作`;
       document.getElementById('btn-reset-filters').classList.toggle('hidden', !hasFilter);
 
       if (state.activeTab === 'timeline') {
@@ -1876,9 +2541,27 @@
         if (params.get('mode') === 'view') {
           state.readOnly = true;
         }
+        const deptParam = params.get('dept');
+        if (deptParam === 'insurance' || deptParam === '保險行政部') {
+          state.activeDept = '保險行政部';
+        } else if (deptParam === 'all' || deptParam === 'ALL') {
+          state.activeDept = 'ALL';
+        } else if (deptParam === 'finance' || deptParam === '財務暨管理部') {
+          state.activeDept = '財務暨管理部';
+        }
       } catch (e) {}
 
       loadState();
+
+      // Department switching
+      document.querySelectorAll('.dept-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeDept = btn.getAttribute('data-dept');
+          state.filters.assignee = 'ALL';
+          syncFilterControls();
+          render();
+        });
+      });
 
       // Tab switching
       document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -1907,11 +2590,15 @@
       });
       document.getElementById('btn-reset-filters').addEventListener('click', resetFilters);
 
-      // Mode toggle
+      // Mode toggle (only active when public edit is open or admin is verified)
       document.getElementById('btn-toggle-mode').addEventListener('click', () => {
-        state.readOnly = !state.readOnly;
+        if (!state.allowPublicEdit && !state.isAdmin) {
+          showToast('管理員已鎖定全站為唯讀模式');
+          return;
+        }
+        state.manualPreviewReadOnly = !state.manualPreviewReadOnly;
         render();
-        showToast(state.readOnly ? '已切換至團隊檢視模式 (唯讀)' : '已切換至編輯模式');
+        showToast(state.readOnly ? '已切換至預覽唯讀模式' : '已切換至編輯模式');
       });
 
       // Chart mode toggle
@@ -1998,6 +2685,7 @@
 
         const payload = {
           id: id || ('t_' + Date.now()),
+          department: document.getElementById('input-department').value || DEFAULT_DEPARTMENT,
           title: document.getElementById('input-title').value.trim(),
           category: document.getElementById('input-category').value.trim() || '一般作業',
           frequency: document.getElementById('input-frequency').value,
@@ -2037,6 +2725,8 @@
 
       // Members modal
       document.getElementById('btn-open-members').addEventListener('click', () => {
+        const deptSel = document.getElementById('input-new-member-dept');
+        if (deptSel && state.activeDept !== 'ALL') deptSel.value = state.activeDept;
         renderMembersModalList();
         const m = document.getElementById('modal-members');
         m.classList.remove('hidden');
@@ -2047,13 +2737,14 @@
         e.preventDefault();
         const nameInput = document.getElementById('input-new-member-name');
         const name = nameInput.value.trim();
+        const department = document.getElementById('input-new-member-dept').value || DEFAULT_DEPARTMENT;
         const color = document.getElementById('input-new-member-color').value;
         if (!name) return;
         if (state.members.some(m => m.name === name)) {
           showToast('該成員已存在');
           return;
         }
-        state.members.push({ name, color });
+        state.members.push({ name, department, color });
         nameInput.value = '';
         saveState();
         renderMembersModalList();
@@ -2070,6 +2761,13 @@
       document.getElementById('btn-close-publish-modal').addEventListener('click', () => closeModal('modal-publish'));
       document.getElementById('btn-download-github-html').addEventListener('click', exportUpdatedGitHubHtml);
       document.getElementById('btn-copy-view-tip').addEventListener('click', () => copyTextFallback('?mode=view'));
+      document.getElementById('btn-copy-dept-link').addEventListener('click', () => {
+        const param = state.activeDept === '保險行政部'
+          ? '?dept=insurance&mode=view'
+          : (state.activeDept === 'ALL' ? '?dept=all&mode=view' : '?dept=finance&mode=view');
+        copyTextFallback(param);
+        showToast(`已複製 ${param}（加在 GitHub 網址後方即可直達此部門唯讀看板）`);
+      });
       document.getElementById('btn-export-csv').addEventListener('click', exportCSV);
       document.getElementById('btn-export-json').addEventListener('click', exportJSON);
 
@@ -2086,6 +2784,7 @@
             }
             state.tasks = parsed.tasks;
             state.members = parsed.members;
+            normalizeDataDepartments(state.tasks, state.members);
             saveState();
             closeModal('modal-publish');
             render();
@@ -2138,8 +2837,131 @@
         showToast('已依開始與結束日期重新排序');
       });
 
-      // Initial render
+      // Cloud & Admin Permission Modal wiring
+      document.getElementById('gas-code-preview').textContent = GAS_SCRIPT_TEMPLATE;
+
+      document.getElementById('btn-open-cloud-admin').addEventListener('click', () => {
+        document.getElementById('input-cloud-api-url').value = state.cloudApiUrl || '';
+        renderCloudStatusUI();
+        const m = document.getElementById('modal-cloud-admin');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+        if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
+      });
+
+      document.getElementById('btn-close-cloud-modal').addEventListener('click', () => closeModal('modal-cloud-admin'));
+      document.getElementById('btn-sync-now').addEventListener('click', () => fetchFromCloud(true));
+
+      document.getElementById('form-admin-login').addEventListener('submit', async e => {
+        e.preventDefault();
+        const pinInput = document.getElementById('input-admin-pin');
+        const pin = pinInput.value.trim();
+        if (!pin) return;
+        if (state.cloudApiUrl) {
+          try {
+            const res = await cloudPost({ action: 'verify_admin', adminPin: pin });
+            if (!res.ok) {
+              showToast(res.error || '管理員密碼錯誤');
+              return;
+            }
+            state.allowPublicEdit = !!res.allowPublicEdit;
+          } catch (err) {
+            showToast('無法連線驗證密碼，請檢查雲端網址');
+            return;
+          }
+        } else {
+          if (pin !== LOCAL_ADMIN_FALLBACK_PIN) {
+            showToast('管理員密碼錯誤（尚未綁定雲端前預設為 1234）');
+            return;
+          }
+        }
+        state.isAdmin = true;
+        state.adminPin = pin;
+        pinInput.value = '';
+        computeEffectiveReadOnly();
+        render();
+        showToast('管理員已解鎖，可控制全站編輯權限');
+      });
+
+      document.getElementById('btn-admin-logout').addEventListener('click', () => {
+        state.isAdmin = false;
+        state.adminPin = '';
+        computeEffectiveReadOnly();
+        render();
+        showToast('已登出管理員模式');
+      });
+
+      document.getElementById('btn-master-edit-toggle').addEventListener('click', async () => {
+        const nextVal = !state.allowPublicEdit;
+        if (state.cloudApiUrl) {
+          try {
+            const res = await cloudPost({
+              action: 'set_edit_mode',
+              adminPin: state.adminPin,
+              allowPublicEdit: nextVal
+            });
+            if (!res.ok) {
+              showToast(res.error || '切換權限失敗');
+              return;
+            }
+            state.allowPublicEdit = !!res.allowPublicEdit;
+          } catch (err) {
+            showToast('雲端切換失敗，請檢查網路');
+            return;
+          }
+        } else {
+          state.allowPublicEdit = nextVal;
+        }
+        persistLocalOnly();
+        computeEffectiveReadOnly();
+        render();
+        showToast(state.allowPublicEdit ? '已開放全體同事編輯！' : '已鎖定為全員唯讀模式！');
+      });
+
+      document.getElementById('btn-save-cloud-url').addEventListener('click', async () => {
+        const url = document.getElementById('input-cloud-api-url').value.trim();
+        if (url && !url.startsWith('https://')) {
+          showToast('請輸入有效的 https:// 網頁應用程式網址');
+          return;
+        }
+        state.cloudApiUrl = url;
+        persistLocalOnly();
+        if (url) {
+          await fetchFromCloud(true);
+        } else {
+          state.syncStatus = 'local';
+          render();
+          showToast('已解除雲端網址綁定，改回本機模式');
+        }
+      });
+
+      document.getElementById('btn-push-local-to-cloud').addEventListener('click', () => {
+        if (!state.cloudApiUrl) {
+          showToast('請先在上方填入並儲存 Google Apps Script 網址');
+          return;
+        }
+        openConfirm('上傳本機資料至雲端', '確定要將目前畫面上的所有工作項目與成員覆蓋寫入 Google 試算表嗎？', () => {
+          pushToCloud(true);
+        });
+      });
+
+      document.getElementById('btn-pull-cloud-now').addEventListener('click', () => {
+        if (!state.cloudApiUrl) {
+          showToast('尚未設定雲端網址');
+          return;
+        }
+        fetchFromCloud(true);
+      });
+
+      document.getElementById('btn-copy-gas-code').addEventListener('click', () => {
+        copyTextFallback(GAS_SCRIPT_TEMPLATE);
+      });
+
+      // Initial render, then auto-sync from cloud if bound
       render();
+      if (state.cloudApiUrl) {
+        fetchFromCloud(false);
+      }
     });
   </script>
 </body>
