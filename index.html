@@ -390,7 +390,7 @@
           </div>
 
           <div id="panel-assign-by-company" class="hidden space-y-2">
-            <p class="text-[11px] text-slate-500">勾選此工作適用的單位，並為每個單位分別指定負責人員：</p>
+            <p class="text-[11px] text-slate-500">勾選適用單位並指定負責人。<strong>各單位工時留空時，預設依總人數自動平分總工時</strong>；若填入各單位獨立工時，將依單位工時計算（同單位多人平分）並自動加總至上方總工時。</p>
             <div id="input-company-matrix" class="space-y-2"></div>
           </div>
         </div>
@@ -678,12 +678,51 @@
       '不定時': 1
     };
 
-    function getMonthlyHours(task) {
+    function hasCompanyHours(task) {
+      if (!hasCompanyAssignments(task) || !task.companyHours || typeof task.companyHours !== 'object') return false;
+      return Object.keys(task.companyAssignments).some(co => {
+        const v = task.companyHours[co];
+        return v !== null && v !== undefined && v !== '' && !Number.isNaN(Number(v)) && Number(v) > 0;
+      });
+    }
+
+    function getTotalSingleHours(task) {
+      if (hasCompanyHours(task)) {
+        return Object.keys(task.companyAssignments).reduce((sum, co) => {
+          const v = Number(task.companyHours[co]);
+          return sum + (!Number.isNaN(v) && v > 0 ? v : 0);
+        }, 0);
+      }
       if (!task || task.durationHours === null || task.durationHours === undefined || task.durationHours === '' || Number.isNaN(Number(task.durationHours))) {
         return 0;
       }
+      return Number(task.durationHours);
+    }
+
+    function getMonthlyHours(task) {
+      const single = getTotalSingleHours(task);
+      if (!single) return 0;
       const mult = MONTHLY_FREQ_MULTIPLIER[task.frequency] ?? 1;
-      return Number((Number(task.durationHours) * mult).toFixed(2));
+      return Number((single * mult).toFixed(2));
+    }
+
+    function getMemberMonthlyHoursForTask(task, memberName) {
+      const mult = MONTHLY_FREQ_MULTIPLIER[task.frequency] ?? 1;
+      if (hasCompanyHours(task)) {
+        let total = 0;
+        Object.entries(task.companyAssignments).forEach(([co, arr]) => {
+          if (Array.isArray(arr) && arr.includes(memberName)) {
+            const coH = Number(task.companyHours[co]);
+            if (!Number.isNaN(coH) && coH > 0) {
+              total += (coH / arr.length) * mult;
+            }
+          }
+        });
+        return Number(total.toFixed(2));
+      }
+      const eff = getEffectiveAssignees(task);
+      if (!eff.includes(memberName) || eff.length === 0) return 0;
+      return Number((getMonthlyHours(task) / eff.length).toFixed(2));
     }
 
     const COLOR_MAP = {
@@ -2049,7 +2088,7 @@ function doPost(e) {
       const relevantMembers = state.members.filter(m => deptMemberNames.has(m.name));
       const stats = relevantMembers.map(m => {
         const myTasks = filtered.filter(t => getEffectiveAssignees(t).includes(m.name));
-        const monthlyHours = myTasks.reduce((sum, t) => sum + getMonthlyHours(t), 0);
+        const monthlyHours = myTasks.reduce((sum, t) => sum + getMemberMonthlyHoursForTask(t, m.name), 0);
         return { member: m, tasks: myTasks, count: myTasks.length, hours: Number(monthlyHours.toFixed(1)) };
       });
 
@@ -2072,10 +2111,12 @@ function doPost(e) {
                 ${grouped[freq].map(t => {
                   const myCos = getCompaniesForMember(t, s.member.name);
                   const coTag = myCos.length ? `<span class="ml-1 text-[10px] px-1.5 py-0.2 rounded bg-white border border-slate-200 text-slate-600">${escapeHtml(myCos.join('、'))}</span>` : '';
+                  const myH = getMemberMonthlyHoursForTask(t, s.member.name);
+                  const hTag = myH > 0 ? `<span class="text-[10px] font-semibold text-indigo-600">${Number(myH.toFixed(1))}h/月</span>` : '';
                   return `
                   <button type="button" data-open-task="${escapeHtml(t.id)}" class="w-full text-left px-2.5 py-1.5 rounded-lg bg-slate-50 hover:bg-indigo-50/70 border border-slate-100 hover:border-indigo-200 transition-colors flex items-center justify-between gap-2">
                     <span class="text-xs font-medium text-slate-800 truncate">${escapeHtml(t.title)}${coTag}</span>
-                    <span class="text-[10px] text-slate-500 shrink-0">${escapeHtml(t.startDay ? `${t.startDay}-${t.endDay}日` : (t.milestone || t.frequency))}</span>
+                    <span class="flex items-center gap-1.5 shrink-0">${hTag}<span class="text-[10px] text-slate-500">${escapeHtml(t.startDay ? `${t.startDay}-${t.endDay}日` : (t.milestone || t.frequency))}</span></span>
                   </button>
                 `;
                 }).join('')}
@@ -2111,7 +2152,7 @@ function doPost(e) {
       if (chartSub) {
         chartSub.textContent = state.chartMode === 'count'
           ? '依目前篩選條件統計每人負責之項目數（含共同負責）'
-          : '已月化換算（每日×22日、每週×4.33、每月×1、雙月÷2、每半年÷6、每年÷12、不定時×1）';
+          : '已月化換算（每日×22、每週×4.33、每月×1、雙月÷2、半年÷6、每年÷12）｜預設依人數平分，可依單位獨立填工時';
       }
 
       // Render Chart.js
@@ -2240,7 +2281,7 @@ function doPost(e) {
           initialMap[co] = Array.isArray(task.assignees) ? [...task.assignees] : [];
         });
       }
-      renderCompanyMatrix(initialMap);
+      renderCompanyMatrix(initialMap, task.companyHours || {});
       setModalAssignMode(hasCompanyAssignments(task) ? 'byCompany' : 'unified');
 
       // Disable inputs if readOnly
@@ -2275,30 +2316,54 @@ function doPost(e) {
         : 'px-2.5 py-1 rounded-md font-medium transition-all text-slate-600 hover:text-slate-900';
     }
 
-    function renderCompanyMatrix(companyMap) {
+    function syncTotalDurationFromMatrix() {
+      const matrix = document.getElementById('input-company-matrix');
+      if (!matrix) return;
+      let hasAny = false;
+      let sum = 0;
+      matrix.querySelectorAll('[data-matrix-enable]:checked').forEach(cb => {
+        const co = cb.getAttribute('data-matrix-enable');
+        const hInput = matrix.querySelector(`[data-matrix-hours="${CSS.escape(co)}"]`);
+        if (hInput && hInput.value !== '' && !Number.isNaN(Number(hInput.value))) {
+          hasAny = true;
+          sum += Number(hInput.value);
+        }
+      });
+      if (hasAny) {
+        document.getElementById('input-duration').value = Number(sum.toFixed(2));
+      }
+    }
+
+    function renderCompanyMatrix(companyMap, companyHoursMap) {
       const matrix = document.getElementById('input-company-matrix');
       const allCos = Array.from(new Set([...ALL_COMPANIES, ...Object.keys(companyMap || {})]));
       matrix.innerHTML = allCos.map(co => {
         const enabled = Object.prototype.hasOwnProperty.call(companyMap || {}, co);
         const assigned = enabled ? (companyMap[co] || []) : [];
+        const coHours = (companyHoursMap && companyHoursMap[co] !== null && companyHoursMap[co] !== undefined) ? companyHoursMap[co] : '';
         return `
-          <div data-matrix-row="${escapeHtml(co)}" class="p-2.5 rounded-lg border transition-colors ${enabled ? 'bg-white border-indigo-200' : 'bg-slate-100/70 border-slate-200 opacity-75'}">
-            <div class="flex flex-wrap items-center gap-2">
+          <div data-matrix-row="${escapeHtml(co)}" class="p-2.5 rounded-lg border transition-colors space-y-2 ${enabled ? 'bg-white border-indigo-200' : 'bg-slate-100/70 border-slate-200 opacity-75'}">
+            <div class="flex flex-wrap items-center justify-between gap-2">
               <label class="inline-flex items-center gap-1.5 min-w-[82px] text-xs font-bold text-slate-800 cursor-pointer select-none">
                 <input type="checkbox" data-matrix-enable="${escapeHtml(co)}" ${enabled ? 'checked' : ''} ${state.readOnly ? 'disabled' : ''} class="rounded text-indigo-600 focus:ring-indigo-500" />
                 <span>${escapeHtml(co)}</span>
               </label>
-              <div data-matrix-members="${escapeHtml(co)}" class="flex flex-wrap gap-1.5 flex-1 ${enabled ? '' : 'pointer-events-none opacity-40'}">
-                ${state.members.map(m => {
-                  const checked = assigned.includes(m.name);
-                  return `
-                    <label class="inline-flex items-center gap-1 px-2 py-1 rounded-md border text-[11px] font-medium cursor-pointer select-none transition-colors ${checked ? 'bg-indigo-50 border-indigo-400 text-indigo-800' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}">
-                      <input type="checkbox" data-matrix-member="${escapeHtml(co)}" value="${escapeHtml(m.name)}" ${checked ? 'checked' : ''} ${state.readOnly ? 'disabled' : ''} class="rounded text-indigo-600 focus:ring-indigo-500" />
-                      <span>${escapeHtml(m.name)}</span>
-                    </label>
-                  `;
-                }).join('')}
+              <div data-matrix-hours-wrap="${escapeHtml(co)}" class="flex items-center gap-1.5 ${enabled ? '' : 'pointer-events-none opacity-40'}">
+                <span class="text-[11px] text-slate-500">單位工時</span>
+                <input type="number" step="0.25" min="0" data-matrix-hours="${escapeHtml(co)}" value="${escapeHtml(coHours)}" ${state.readOnly ? 'disabled' : ''} placeholder="自動平分" class="w-24 px-2 py-1 text-xs border border-slate-300 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-indigo-500" />
+                <span class="text-[11px] text-slate-400">h</span>
               </div>
+            </div>
+            <div data-matrix-members="${escapeHtml(co)}" class="flex flex-wrap gap-1.5 pl-5 ${enabled ? '' : 'pointer-events-none opacity-40'}">
+              ${state.members.map(m => {
+                const checked = assigned.includes(m.name);
+                return `
+                  <label class="inline-flex items-center gap-1 px-2 py-1 rounded-md border text-[11px] font-medium cursor-pointer select-none transition-colors ${checked ? 'bg-indigo-50 border-indigo-400 text-indigo-800' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}">
+                    <input type="checkbox" data-matrix-member="${escapeHtml(co)}" value="${escapeHtml(m.name)}" ${checked ? 'checked' : ''} ${state.readOnly ? 'disabled' : ''} class="rounded text-indigo-600 focus:ring-indigo-500" />
+                    <span>${escapeHtml(m.name)}</span>
+                  </label>
+                `;
+              }).join('')}
             </div>
           </div>
         `;
@@ -2309,14 +2374,22 @@ function doPost(e) {
           const co = cb.getAttribute('data-matrix-enable');
           const row = matrix.querySelector(`[data-matrix-row="${CSS.escape(co)}"]`);
           const membersWrap = matrix.querySelector(`[data-matrix-members="${CSS.escape(co)}"]`);
+          const hoursWrap = matrix.querySelector(`[data-matrix-hours-wrap="${CSS.escape(co)}"]`);
           if (cb.checked) {
-            row.className = 'p-2.5 rounded-lg border transition-colors bg-white border-indigo-200';
+            row.className = 'p-2.5 rounded-lg border transition-colors space-y-2 bg-white border-indigo-200';
             membersWrap.classList.remove('pointer-events-none', 'opacity-40');
+            hoursWrap.classList.remove('pointer-events-none', 'opacity-40');
           } else {
-            row.className = 'p-2.5 rounded-lg border transition-colors bg-slate-100/70 border-slate-200 opacity-75';
+            row.className = 'p-2.5 rounded-lg border transition-colors space-y-2 bg-slate-100/70 border-slate-200 opacity-75';
             membersWrap.classList.add('pointer-events-none', 'opacity-40');
+            hoursWrap.classList.add('pointer-events-none', 'opacity-40');
           }
+          syncTotalDurationFromMatrix();
         });
+      });
+
+      matrix.querySelectorAll('[data-matrix-hours]').forEach(inp => {
+        inp.addEventListener('input', syncTotalDurationFromMatrix);
       });
 
       matrix.querySelectorAll('[data-matrix-member]').forEach(cb => {
@@ -2469,7 +2542,7 @@ function doPost(e) {
     }
 
     function exportCSV() {
-      const headers = ['所屬部門', '編號', '類別', '工作名稱', '適用公司', '負責人員', '頻率', '起訖時間', '月時間軸起日', '月時間軸訖日', '關鍵節點', '單次預估耗時(小時)', '月化預估工時(小時/月)', '詳細說明'];
+      const headers = ['所屬部門', '編號', '類別', '工作名稱', '適用公司', '負責人員', '頻率', '起訖時間', '月時間軸起日', '月時間軸訖日', '關鍵節點', '單次預估耗時(小時)', '月化預估工時(小時/月)', '工時分攤方式', '詳細說明'];
       const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
       const rows = getDepartmentTasks().map(t => [
         getTaskDepartment(t),
@@ -2483,8 +2556,11 @@ function doPost(e) {
         t.startDay ?? '',
         t.endDay ?? '',
         t.milestone,
-        t.durationHours ?? '',
+        getTotalSingleHours(t) || '',
         getMonthlyHours(t) || '',
+        hasCompanyHours(t)
+          ? '各單位獨立工時(' + Object.entries(t.companyHours).map(([co, h]) => `${co}:${h}h`).join('/') + ')'
+          : '依負責人數平分',
         t.description
       ].map(esc).join(','));
       const csv = '\uFEFF' + [headers.map(esc).join(','), ...rows].join('\r\n');
@@ -2687,20 +2763,29 @@ function doPost(e) {
         let assignees = [];
         let companies = [];
         let companyAssignments = null;
+        let companyHours = null;
 
         if (modalAssignMode === 'byCompany') {
           const map = {};
+          const hoursMap = {};
+          let hasAnyCoHour = false;
           const assigneeSet = new Set();
           document.querySelectorAll('#input-company-matrix [data-matrix-enable]:checked').forEach(cb => {
             const co = cb.getAttribute('data-matrix-enable');
             const members = Array.from(document.querySelectorAll(`#input-company-matrix [data-matrix-member="${CSS.escape(co)}"]:checked`)).map(i => i.value);
             map[co] = members;
             members.forEach(m => assigneeSet.add(m));
+            const hInp = document.querySelector(`#input-company-matrix [data-matrix-hours="${CSS.escape(co)}"]`);
+            if (hInp && hInp.value !== '' && !Number.isNaN(Number(hInp.value))) {
+              hoursMap[co] = Number(hInp.value);
+              hasAnyCoHour = true;
+            }
           });
           if (Object.keys(map).length > 0) {
             companyAssignments = map;
             companies = Object.keys(map);
             assignees = Array.from(assigneeSet);
+            if (hasAnyCoHour) companyHours = hoursMap;
           }
         } else {
           assignees = Array.from(document.querySelectorAll('#input-assignees-group input:checked')).map(i => i.value);
@@ -2728,6 +2813,7 @@ function doPost(e) {
           assignees,
           companies,
           companyAssignments,
+          companyHours,
           description: document.getElementById('input-description').value.trim()
         };
 
